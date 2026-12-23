@@ -1,5 +1,9 @@
 # 🚑 MEDIS
 
+[![Try Me Out](https://img.shields.io/badge/Try%20Me%20Out-MEDIS%20im%20Browser-0d6efd?style=for-the-badge)](https://r00tos.github.io/MEDIS/)
+
+![Lageführung mit Trupps, RTMs und Patienten](documentation/screenshots/lagefuehrung.png)
+
 ## Projektbeschreibung
 
 MEDIS ist eine webbasierte Anwendung zur Überwachung und Dokumentation von Einsatzkräften bei Veranstaltungen oder Einsätzen.
@@ -11,82 +15,84 @@ MEDIS ist eine webbasierte Anwendung zur Überwachung und Dokumentation von Eins
 
 ## 🚀 Nutzung / Installation
 
-Die Software kann ohne Server direkt genutzt werden: Öffne einfach die Datei `medis.html` im Browser (empfohlen: Chrome oder Edge). Es sind keine weiteren Installationen oder Konfigurationen erforderlich – lediglich JavaScript und die LocalStorage-Funktionalität müssen im Browser aktiviert sein.
+Am schnellsten geht es online: [MEDIS im Browser öffnen](https://r00tos.github.io/MEDIS/). Die Einsatzdaten bleiben dabei im eigenen Browser (LocalStorage).
 
-Für den PDF-Export wird eine Internetverbindung benötigt, da die Bibliothek jsPDF online geladen wird. Das benötigte JavaScript ist bereits in `medis.html` eingebunden, sodass die Anwendung sofort einsatzbereit ist.
+Die Software läuft auch ohne Server: Repository herunterladen und die Datei `index.html` im Browser öffnen (empfohlen: Chrome oder Edge). Es ist keine Installation nötig, nur JavaScript und LocalStorage müssen aktiviert sein.
+
+Eine Internetverbindung brauchen nur die Karte und das Wetter.
+
+Eine ausführliche Anleitung steht im [Handbuch](documentation/handbuch_medis_v2.3.4.pdf).
 
 ---
 
 ## 🛠 Features
 
-### ✅ Truppverwaltung
+### 👥 Trupps und RTMs
 
-- Anlegen und Bearbeiten von Trupps
-- Verschiedene Status:
-  - `Nicht Einsatzbereit`
-  - `Einsatzbereit in UHS`
-  - `Einsatzbereit unterwegs`
-  - `Einsatzbereit in Rückhaltung`
-  - `Streife` (mit Einsatzort)
-  - `Patient` (mit Patientennummer)
-  - `Spielfeldrand`
-- Automatische Zeiterfassung (Einsatzzeit & Pausenzeit)
-- Historie der Einsatzorte und Patienten
+- Anlegen, Umbenennen und Löschen von Trupps und RTMs
+- Statuscodes, zum Beispiel `1` Einsatzbereit auf Funk, `11` Streife, `2` Einsatzbereit in UHS, `3` Einsatz übernommen, `4` Am Einsatzort
+- Ein Trupp kann mehrere Patienten gleichzeitig betreuen
+- Automatische Erfassung von Einsatz- und Pausenzeit mit Warnung bei überschrittener Einsatzzeit
+- U18-Kennzeichnung einzelner Trupps
+- Historie mit Einsatzorten, Patienten und Statuswechseln
 
----
+### 🩹 Patienten
 
-### 🔢 Automatische Patientennummerierung
+- Fortlaufende Patientennummern
+- Vollbild-Dialog mit Alarmstichworten und Suche
+- Vorschlag der benötigten Ressourcen je Stichwort und Anzeige, was noch fehlt
+- Disposition von Trupps, eigenen und externen RTMs
+- Entlassung und Transport geben die zugewiesenen Einheiten wieder frei
+- Historie mit allen Änderungen je Patient
 
-- Automatische Vergabe der nächsten freien Patientennummer beim Statuswechsel auf `Patient`
-- Manuelle Korrektur der nächsten Nummer möglich
-- Speicherung der Nummer im Browser (`LocalStorage`)
-- Rücksetzen der Nummer über "Alle Trupps löschen"
+![Dialog zum Anlegen eines Patienten](documentation/screenshots/patient-anlegen.png)
 
----
+### 📊 Dashboard
 
-### 📄 PDF-Export
+- Übersicht in einem eigenen Fenster, zum Beispiel für einen zweiten Bildschirm
+- Ausrückezeit je Trupp und im Durchschnitt (von Status 3 bis Status 4)
 
-- Erstellung eines übersichtlichen Einsatz-Reports als PDF
-- Enthält:
-  - Truppname
-  - Gesamte Pausenzeit
-  - Historie Einsatzorte
-  - Historie Patienten
-- Optimierte Seitenumbrüche
+![Dashboard](documentation/screenshots/dashboard.png)
 
----
+### 📈 Analyse und Wetter
+
+- Zeitstrahl aller Patienten und Verteilung nach Einsatzort und Diagnose
+- Wettervorhersage für die nächsten fünf Stunden mit Warnungen und Empfehlungen, zum Beispiel bei Hitze, Starkregen, Schneefall oder hoher UV-Strahlung
+- Der Standort kommt aus dem Browser oder der Ortssuche. Er wird gerundet an [Open-Meteo](https://open-meteo.com/) übertragen, die Einsatzdaten verlassen den Browser nicht.
+
+![Analyse mit Wetter und Zeitstrahl](documentation/screenshots/analyse.png)
+
+### 🗺 Karte
+
+- Lagekarte mit taktischen Zeichen, Personen, Gefahren und Trupps zum Ziehen und Ablegen
 
 ### 🖥 Bedienkomfort
 
-- Automatische Speicherung der Daten im Browser
-- Responsive Design
-- Animationen bei Statuswechsel und Truppänderungen
+- Automatische Speicherung im Browser
+- Export von Trupps und Patienten als PDF
+- Helles und dunkles Design
+
+![Dunkles Design](documentation/screenshots/dunkles-design.png)
 
 ---
 
 ## 📦 Verwendete Technologien
 
-- HTML5
-- CSS3
-- Vanilla JavaScript
-- jsPDF (für PDF-Export)
-- LocalStorage (lokale Datenspeicherung)
+- HTML, CSS und JavaScript ohne Build-Schritt
+- [Bootstrap](https://getbootstrap.com/) (Styles, liegt im Repository)
+- [jsPDF](https://github.com/parallax/jsPDF) (PDF-Export, liegt im Repository)
+- [Leaflet](https://leafletjs.com/) mit Karten von [OpenStreetMap](https://www.openstreetmap.org/copyright)
+- [Open-Meteo](https://open-meteo.com/) (Wetterdaten, CC BY 4.0)
 
----
+## 🧪 Entwicklung
 
-### 📸 Screenshots
+```bash
+npm ci
+npm test          # Unit-Tests
+npm run test:e2e  # Tests im Browser
+```
 
-**Truppübersicht:**  
-Zeigt alle verfügbaren Trupps, deren aktuellen Status und die jeweilige Zeit im Status.
-![Truppübersicht](https://i.imgur.com/bumlYnh.png)
-
-**Patientenübersicht:**  
-Listet alle erfassten Patienten auf und ermöglicht das Hinzufügen sowie die Dokumentation weiterer Informationen.
-![Patientenübersicht](https://i.imgur.com/63NntRl.png)
-
-**Dashboard:**  
-Bietet einen umfassenden Überblick über den gesamten Einsatzverlauf und alle relevanten Daten.
-![Dashboard](https://i.imgur.com/HmZO7tv.png)
+Funktionen sind mit [JSDoc](https://jsdoc.app/) dokumentiert. Bezeichner im Code sind englisch, Oberfläche und Kommentare deutsch.
 
 ---
 
