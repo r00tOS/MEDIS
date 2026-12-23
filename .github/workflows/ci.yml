@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -19,7 +22,7 @@ jobs:
           cache: "npm"
 
       - name: Abhängigkeiten installieren
-        run: npm install
+        run: npm ci
 
       - name: System-Dependencies für Puppeteer
         if: runner.os == 'Linux'
