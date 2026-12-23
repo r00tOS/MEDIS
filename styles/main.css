@@ -1,193 +1,422 @@
-/* === css/main.css === */
-html, body {
-  /* deaktiviert Scroll Anchoring im gesamten Dokument */
-  overflow-anchor: none;
+/*
+ * Grundlagen für alle Seiten. Farben kommen aus den Variablen von Bootstrap
+ * (--bs-…). Sie wechseln mit data-bs-theme="dark" am <html>-Element, deshalb
+ * hier und in den anderen Dateien keine festen Farben für Text und Flächen
+ * verwenden.
+ */
+
+:root {
+  /* Akzentfarben der Zustände, Flächen werden daraus aufgehellt bzw. abgedunkelt */
+  --state-mission: #28a745;
+  --state-finished: #663399;
+  --state-break: #0d6efd;
+  --state-inactive: #6c757d;
+  --state-overdue: #dc3545;
+  --state-standby: #ffc107;
+  --state-patient: #f44336;
+  --state-special: #ff9800;
+
+  --patient-reported: #f28b82;
+  --patient-dispatched: #e6c700;
+  --patient-treatment: #4caf6a;
+  --patient-uhs: #6ea8dc;
+  --patient-finished: #adb5bd;
+
+  /* Anteil der Akzentfarbe auf Flächen */
+  --tint: 12%;
 }
 
-
-/* 1. Reset & Basis */
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+[data-bs-theme="dark"] {
+  --tint: 24%;
+  color-scheme: dark;
 }
+
+/* Blau und Grau von Bootstrap sind als Textfarbe auf dunklem Grund schlecht lesbar */
+[data-bs-theme="dark"] .btn-outline-primary {
+  --bs-btn-color: var(--bs-primary-text-emphasis);
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--bs-body-color);
+}
+
 html,
 body {
-  font-family: sans-serif;
-  line-height: 1.4;
-  background: #fff;
-  color: #333;
+  height: 100%;
+  overflow-anchor: none; /* Beim Neuzeichnen der Tabellen nicht springen */
 }
 
-/* 2. Buttons überall gleich */
-button {
-  padding: 8px 14px;
-  cursor: pointer;
-  border: none;
-  border-radius: 5px;
-  font-weight: bold;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  transition: background-color 0.2s ease;
-}
-button:hover {
-  background-color: #005f73;
-}
-
-/* Ensure button styles don't interfere with disposition symbols */
-button:not(.disposition-symbol) {
-  padding: 8px 14px;
-  cursor: pointer;
-  border: none;
-  border-radius: 5px;
-  font-weight: bold;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  transition: background-color 0.2s ease;
-}
-
-button:not(.disposition-symbol):hover {
-  background-color: #005f73;
-}
-
-/* 3. Helfer-Klassen */
-.flex {
-  display: flex;
-}
-.grid {
-  display: grid;
-}
-.p-1 {
-  padding: 1rem;
-}
-.m-1 {
-  margin: 1rem;
-}
-
-/* 4. MEDIS-Wrapper (nur wirkt in medis.html) */
 body {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  overflow-anchor: none;
+  margin: 0;
+  font-size: 0.95rem;
 }
-body > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 20px;
-}
-/* Tab-Navigation */
-.tabs {
-  display: flex;
-  margin: 10px 20px;
-}
-.tab {
-  padding: 10px 16px;
-  cursor: pointer;
-  border: 1px solid #ddd;
-  border-radius: 5px 5px 0 0;
-  margin-right: 5px;
-  background: #f9f9f9;
-  transition: background 0.2s;
-}
-.tab.active {
-  background: #007bff;
-  color: #fff;
-}
-.tab-icon {
-  height: 45px;
-  width: auto;
-}
-/* Container für die Iframes */
-.container {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  margin: 0 20px 20px;
-  overflow: hidden;
-}
-.tab-content {
-  flex: 1;
-  display: none;
-  overflow: hidden;
-}
-.tab-content.active {
-  display: block;
-}
-/* Iframes */
+
 iframe {
   width: 100%;
   height: 100%;
   border: none;
 }
 
-/* 5. Next-Patienten-Nummer Widget (patienten_tracker.html) */
-.next-patient-number {
+/* ---------- Hauptseite ---------- */
+
+.app {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 16px 0;
-  padding: 8px 12px;
-  background: #f5f7fa;
-  border: 1px solid #d1d9e6;
-  border-radius: 6px;
-  max-width: 300px;
-}
-.next-patient-number label {
-  font-weight: 600;
-  color: #333;
-  white-space: nowrap;
-}
-.next-patient-number input {
-  flex-shrink: 0;
-  width: 80px;
-  padding: 6px 10px;
-  font-size: 1rem;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-.next-patient-number input:focus {
-  border-color: #007bff;
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
-}
-#nextPatientNumber {
-  width: 60px;
-  margin-left: 0.5em;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1.25rem;
 }
 
-/* 6. Darkmode */
-body.darkmode {
-  background: #121212;
-  color: #eee;
+.app-logo {
+  height: 6vh;
+  border-radius: 0.5rem;
 }
 
-/* ------------------------------------- */
-/* Datum & Uhrzeit absolut zentrieren */
-header {
-  position: relative; /* schon im Inline-Style, hier zur Sicherheit */
+.app-actions {
+  display: flex;
+  gap: 0.5rem;
 }
 
-/* Container für Datum & Uhrzeit */
+.app-actions .btn {
+  font-size: 1.8rem;
+  line-height: 1.2;
+  padding: 0.35rem 0.6rem;
+}
+
 .datetime {
-  position: absolute;
-  top: 50%; /* vertikal mittig im Header */
-  left: 50%; /* horizontal in der Seitenmitte */
-  transform: translate(-50%, -50%);
   text-align: center;
-  pointer-events: none; /* klick-durchlässig, Buttons bleiben erreichbar */
+  line-height: 1.2;
 }
 
-/* Datum */
 #currentDate {
-  font-size: 1.5rem; /* reduziert von 2.0rem */
-  font-weight: bold;
+  font-size: 1.4rem;
+  font-weight: 700;
 }
 
-/* Uhrzeit */
 #currentTime {
-  font-size: 1.8rem; /* reduziert von 2.4rem */
-  margin-top: 0.2em;
-  font-variant-numeric: tabular-nums; /* gleichmäßiger Abstand */
+  font-size: 1.7rem;
+  font-variant-numeric: tabular-nums; /* Ziffern springen nicht */
 }
-/* ------------------------------------- */
+
+.tabs {
+  margin: 0 1.25rem 0.5rem;
+}
+
+.tab {
+  cursor: pointer;
+}
+
+.tab.active {
+  background: var(--bs-primary) !important;
+}
+
+.tab-icon {
+  height: 40px;
+  border-radius: 0.25rem;
+}
+
+.app-content {
+  flex: 1;
+  min-height: 0;
+  margin: 0 1.25rem 1rem;
+}
+
+.tab-content {
+  height: 100%;
+}
+
+.tab-content:not(.active) {
+  display: none;
+}
+
+.tracker-layout {
+  display: grid;
+  grid-template: 3fr 2fr / 1fr 1fr;
+  gap: 1rem;
+  height: 100%;
+  min-height: 600px;
+}
+
+.tracker-layout .card {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tracker-layout .card:last-child {
+  grid-column: 1 / -1;
+}
+
+.tracker-layout .card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.75rem;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .app-header {
+    flex-wrap: wrap;
+  }
+
+  .tracker-layout {
+    grid-template: none;
+    grid-auto-rows: 70vh;
+    height: auto;
+  }
+}
+
+/* ---------- Tabellenzeilen ---------- */
+
+/* Die Zeilenfarbe entsteht aus der Akzentfarbe des Status */
+.unit-row,
+.patient-row {
+  --bs-table-bg: color-mix(in srgb, var(--accent) var(--tint), var(--bs-body-bg));
+  border-left: 5px solid var(--accent);
+}
+
+.patient-row {
+  --accent: var(--patient-finished);
+}
+
+.patient-row[data-status="gemeldet"] {
+  --accent: var(--patient-reported);
+}
+
+.patient-row[data-status="disponiert"] {
+  --accent: var(--patient-dispatched);
+}
+
+.patient-row[data-status="in Behandlung"] {
+  --accent: var(--patient-treatment);
+}
+
+.patient-row[data-status$="in UHS"] {
+  --accent: var(--patient-uhs);
+}
+
+/* ---------- Kontextmenü ---------- */
+
+.context-menu {
+  position: fixed;
+  z-index: 1090;
+  min-width: 240px;
+  max-height: 90vh;
+  padding: 0.35rem 0;
+  overflow-y: auto;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-body-bg);
+  box-shadow: var(--bs-box-shadow);
+}
+
+.menu-group + .menu-group {
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.menu-group-title,
+.menu-hint {
+  padding: 0.2rem 1rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+}
+
+.menu-group-title {
+  font-weight: 600;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.25rem 1rem;
+  border: none;
+  color: var(--bs-body-color);
+  background: none;
+  text-align: left;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--bs-tertiary-bg);
+}
+
+.menu-item.primary {
+  color: var(--bs-primary-text-emphasis);
+}
+
+.menu-item.success {
+  color: var(--bs-success-text-emphasis);
+}
+
+.menu-item.warning {
+  color: var(--bs-warning-text-emphasis);
+}
+
+.menu-item.danger {
+  color: var(--bs-danger-text-emphasis);
+}
+
+.menu-item .icon {
+  width: 1.3rem;
+  text-align: center;
+}
+
+.menu-item .icon img {
+  height: 1.5rem;
+}
+
+/* ---------- Dialoge ---------- */
+
+/* Wird über style.display = "flex" geöffnet, das JavaScript von Bootstrap ist nicht nötig */
+.modal {
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+  gap: 0.75rem;
+  max-width: 600px;
+  max-height: 100%;
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+
+.modal-content > .btn-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
+
+.modal-content h2 {
+  margin: 0 2rem 0 0;
+  font-size: 1.3rem;
+}
+
+.modal-content label {
+  display: block;
+}
+
+.modal-content form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.list {
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+
+.list .item {
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--bs-border-radius-sm);
+  cursor: pointer;
+}
+
+.list .item:hover {
+  background: var(--bs-tertiary-bg);
+}
+
+.list .item.selected {
+  color: #fff;
+  background: var(--bs-primary);
+}
+
+.checkbox-list {
+  display: grid;
+  gap: 0.35rem;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+#presetList {
+  max-height: 40vh;
+}
+
+/* Patientendaten und Stichwort überdecken das ganze Fenster */
+#keywordModal {
+  padding: 0;
+}
+
+#keywordModal .modal-content {
+  max-width: none;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+}
+
+.batch-edit-fields {
+  display: grid;
+  grid-template-columns: 7rem auto 1fr 1fr;
+  gap: 1rem;
+  align-items: end;
+}
+
+.gender-options {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  min-height: 2.4rem;
+}
+
+.batch-edit-fields legend {
+  margin: 0;
+  font-size: inherit;
+}
+
+.picker-lists {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) 3fr;
+  gap: 1rem;
+  flex: 1;
+  min-height: 12rem;
+}
+
+/* Nebeneinander, damit möglichst alle Stichworte ohne Scrollen sichtbar sind */
+:is(#keywordList, #searchResults) .item {
+  display: inline-block;
+  width: 18rem;
+  max-width: 100%;
+  vertical-align: top;
+}
+
+#searchResults {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 800px) {
+  .batch-edit-fields {
+    grid-template-columns: 7rem 1fr;
+  }
+}
+
+.badge-u18 {
+  display: inline-block;
+  padding: 0.1em 0.4em;
+  border: 1px solid;
+  border-radius: 0.2rem;
+  font-size: 0.75em;
+  color: #332701;
+  background: #fff9c4;
+}

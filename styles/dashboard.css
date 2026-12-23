@@ -1,0 +1,267 @@
+/*
+ * Übersichts-Dashboard und Auswertung.
+ */
+
+.overview {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  height: auto; /* Die Karten nicht auf die Fensterhöhe zusammenschieben */
+  padding: 1rem;
+}
+
+.overview .card {
+  min-width: 0; /* Breite Inhalte scrollen in der Karte */
+  overflow: hidden;
+}
+
+.overview .card-header {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.overview .table {
+  margin: 0;
+}
+
+.overview .table th:first-child,
+.overview .table td:first-child {
+  padding-left: 1rem;
+}
+
+/* ---------- Dashboard ---------- */
+
+.counters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  text-align: center;
+}
+
+.counter-value {
+  padding: 0.5rem;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.unit-overviews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr));
+  gap: 1rem;
+}
+
+/* Die Patiententabelle füllt den Rest des Fensters und scrollt unter ihrer Kopfzeile */
+.dashboard {
+  grid-template-rows: repeat(2, max-content) minmax(20rem, 1fr);
+  height: 100vh;
+}
+
+.patient-overview .table-responsive {
+  overflow-y: auto;
+}
+
+.patient-overview thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.status-cell {
+  font-weight: 600;
+}
+
+.dispatch-time {
+  white-space: nowrap;
+}
+
+.dispatch-running {
+  color: var(--bs-danger-text-emphasis);
+  font-weight: 700;
+}
+
+/* ---------- Zeitstrahl ---------- */
+
+.timeline-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.timeline-controls .form-range {
+  width: 200px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend-dot,
+.status-point {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bs-body-bg);
+  border-radius: 50%;
+}
+
+.comparative-timeline {
+  overflow: auto;
+  max-height: 600px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+
+.time-axis {
+  position: relative;
+  height: 32px;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.time-marker {
+  position: absolute;
+  bottom: 4px;
+  color: var(--bs-secondary-color);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* Der aktuelle Zeitpunkt steht am rechten Rand und verdeckt die letzte Zeitmarke */
+.time-marker.now {
+  padding-left: 0.25rem;
+  color: var(--bs-danger-text-emphasis);
+  background: var(--bs-body-bg);
+  font-weight: 700;
+  transform: translateX(-100%);
+}
+
+.time-grid-line {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 4px;
+  background: var(--bs-border-color);
+}
+
+.time-grid-line.now {
+  width: 2px;
+  background: var(--bs-danger);
+}
+
+.timeline-row {
+  display: flex;
+  border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+
+.patient-label {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  flex: 0 0 140px;
+  padding: 0.6rem;
+  border-right: 1px solid var(--bs-border-color);
+  background: var(--bs-tertiary-bg);
+  font-weight: 600;
+}
+
+.patient-timeline {
+  position: relative;
+}
+
+.status-point,
+.status-line {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.status-point {
+  z-index: 2;
+}
+
+.status-line {
+  height: 5px;
+  transform: translateY(-50%);
+}
+
+/* Der Status hält noch an */
+.status-line.running {
+  opacity: 0.6;
+}
+
+.status-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  z-index: 4;
+  display: none;
+  margin-bottom: 4px;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--bs-border-radius-sm);
+  color: var(--bs-body-bg);
+  background: var(--bs-emphasis-color);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.status-point:hover {
+  z-index: 4;
+}
+
+.status-point:hover .status-tooltip {
+  display: block;
+}
+
+.no-data {
+  padding: 1.5rem;
+  color: var(--bs-secondary-color);
+  text-align: center;
+}
+
+/* ---------- Verteilung ---------- */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.stats-grid h3 {
+  font-size: 1rem;
+}
+
+.stat-item {
+  display: grid;
+  grid-template-columns: 1fr auto 100px;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+
+.stat-value {
+  font-weight: 700;
+}
+
+.stat-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--bs-secondary-bg);
+}
+
+.stat-bar-fill {
+  height: 100%;
+  background: var(--bs-primary);
+}

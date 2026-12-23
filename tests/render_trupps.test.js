@@ -2,26 +2,12 @@
  * @jest-environment jsdom
  */
 
-const fs   = require('fs');
-const path = require('path');
+const { SHARED_SCRIPTS, loadScripts } = require('./helpers/loadScripts');
 
 describe('renderTrupps', () => {
   beforeAll(() => {
     // stub für scrollTo, damit jsdom nicht meckert
     window.scrollTo = jest.fn();
-
-    // Stubs für externe Helfer, passend zu render_trupps.js
-    window.deleteTrupp           = jest.fn();
-    window.toggleStatusDropdown  = jest.fn();
-    window.copyToClipboard       = jest.fn();
-    window.updateTrupp           = jest.fn();
-    window.editOrt               = jest.fn();
-    window.editPatient           = jest.fn();
-    window.showTruppContextMenu  = jest.fn();
-    window.getCurrentTime        = jest.fn(() => '12:00');
-
-    // nextMaxEinsatzTime bereitstellen
-    window.nextMaxEinsatzTime = 45;
 
     // statusOptions mit allen nötigen Properties
     window.statusOptions = [
@@ -34,20 +20,7 @@ describe('renderTrupps', () => {
       { status: 12, text: 'Spielfeldrand', color: '#fd7e14' },
     ];
 
-    // Script injizieren
-    const code = fs.readFileSync(
-      path.resolve(__dirname, '../scripts/render_trupps.js'),
-      'utf8'
-    );
-    const script = document.createElement('script');
-    script.textContent = code;
-    document.body.appendChild(script);
-
-    // formatMS als Spy überschreiben (wird intern verwendet)
-    window.formatMS = jest.fn(ms => {
-      const m = Math.floor(ms / 60000);
-      return `${m.toString().padStart(2,'0')}:00`;
-    });
+    loadScripts(...SHARED_SCRIPTS, 'context_menu.js', 'render_units.js', 'render_patients.js', 'render_trupps.js');
 
     window.getAvailableStatusTransitions = jest.fn(status => {
       // Rückgabe aller Statusoptionen, wie sie im window.statusOptions stehen
@@ -80,13 +53,13 @@ describe('renderTrupps', () => {
     window.trupps = [{
       name: 'T1',
       status: 3, // Patient
-      einsatzzeit: tenMin,
-      pausenzeit: 5 * 60000,
-      totalPauseTime: 15 * 60000,
-      einsatzHistorie: [],
-      patientHistorie: [],
-      currentEinsatzStart: Date.now() - tenMin,
-      patientInput: 1
+      missionTime: tenMin,
+      breakTime: 5 * 60000,
+      totalBreakTime: 15 * 60000,
+      locationHistory: [],
+      patientHistory: [],
+      currentMissionStart: Date.now() - tenMin,
+      patientAssignments: [{ patientId: 1, since: 0 }]
     }];
 
     renderTrupps();
@@ -116,10 +89,10 @@ describe('renderTrupps', () => {
     window.trupps = [{
       name: 'T2',
       status: 2, // Einsatzbereit in UHS (Pause)
-      pausenzeit: 20 * 60000,
-      totalPauseTime: 20 * 60000,
-      einsatzHistorie: [],
-      patientHistorie: [],
+      breakTime: 20 * 60000,
+      totalBreakTime: 20 * 60000,
+      locationHistory: [],
+      patientHistory: [],
     }];
 
     renderTrupps();
@@ -155,10 +128,10 @@ describe('renderTrupps', () => {
     window.trupps = [{
       name: 'T3',
       status: 6, // Nicht einsatzbereit
-      pausenzeit: 0,
-      totalPauseTime: 0,
-      einsatzHistorie: [],
-      patientHistorie: [],
+      breakTime: 0,
+      totalBreakTime: 0,
+      locationHistory: [],
+      patientHistory: [],
     }];
 
     renderTrupps();
@@ -197,23 +170,23 @@ describe('renderTrupps', () => {
       {
         name: 'A',
         status: 11, // Streife
-        einsatzzeit: 5 * 60000,
-        currentEinsatzStart: now - 5 * 60000,
-        pausenzeit: 0,
-        totalPauseTime: 0,
-        einsatzHistorie: [],
-        patientHistorie: []
+        missionTime: 5 * 60000,
+        currentMissionStart: now - 5 * 60000,
+        breakTime: 0,
+        totalBreakTime: 0,
+        locationHistory: [],
+        patientHistory: []
       },
       {
         name: 'B',
         status: 3, // Patient
-        einsatzzeit: 10 * 60000,
-        currentEinsatzStart: now - 10 * 60000,
-        pausenzeit: 0,
-        totalPauseTime: 0,
-        einsatzHistorie: [],
-        patientHistorie: [],
-        patientInput: 1
+        missionTime: 10 * 60000,
+        currentMissionStart: now - 10 * 60000,
+        breakTime: 0,
+        totalBreakTime: 0,
+        locationHistory: [],
+        patientHistory: [],
+        patientAssignments: [{ patientId: 1, since: 0 }]
       }
     ];
 
@@ -238,11 +211,11 @@ describe('renderTrupps', () => {
     window.trupps = [{
       name: 'Test',
       status: 11,
-      einsatzzeit: 0,
-      pausenzeit: 0,
-      totalPauseTime: 0,
-      einsatzHistorie: [],
-      patientHistorie: [],
+      missionTime: 0,
+      breakTime: 0,
+      totalBreakTime: 0,
+      locationHistory: [],
+      patientHistory: [],
     }];
 
     renderTrupps();
@@ -272,12 +245,12 @@ describe('renderTrupps', () => {
     window.trupps = [{
       name: 'T1',
       status: 3,
-      patientInput: 1,
-      einsatzzeit: 0,
-      pausenzeit: 0,
-      totalPauseTime: 0,
-      einsatzHistorie: [],
-      patientHistorie: [],
+      patientAssignments: [{ patientId: 1, since: 0 }],
+      missionTime: 0,
+      breakTime: 0,
+      totalBreakTime: 0,
+      locationHistory: [],
+      patientHistory: [],
     }];
 
     renderTrupps();
@@ -295,5 +268,30 @@ describe('renderTrupps', () => {
     
     // Should contain patient information - looking for "Patient 1" instead of "P1"
     expect(t1Row.textContent).toContain('Patient 1');
+  });
+
+  it('zeigt alle Patienten eines Trupps einzeln an', () => {
+    localStorage.setItem('patients', JSON.stringify([
+      { id: 1, diagnosis: 'Sturz', status: 'in Behandlung' },
+      { id: 2, diagnosis: 'Hitzschlag', status: 'in Behandlung' }
+    ]));
+    window.trupps = [{
+      id: 't1',
+      name: 'T1',
+      status: 3,
+      patientAssignments: [{ patientId: 1, since: 0 }, { patientId: 2, since: 0 }]
+    }];
+
+    renderTrupps();
+
+    const blocks = [...document.querySelectorAll('.patient-info')];
+    expect(blocks.map((block) => block.dataset.patientId)).toEqual(['1', '2']);
+    expect(blocks[1].textContent).toContain('Hitzschlag');
+  });
+
+  it('maskiert HTML in Truppnamen', () => {
+    window.trupps = [{ id: 't1', name: '<b>T1</b>', status: 6 }];
+    renderTrupps();
+    expect(document.querySelector('.trupp-name strong').textContent).toBe('<b>T1</b>');
   });
 });

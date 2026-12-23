@@ -39,26 +39,23 @@ global.document = {
   body: { appendChild: jest.fn() }
 };
 
-// Mock CustomEvent constructor to create proper Event objects
-global.CustomEvent = jest.fn(function(type, options) {
-  const event = new Event(type);
-  if (options && options.detail) {
-    event.detail = options.detail;
-  }
-  return event;
-});
-
 // Mock console.log to avoid excessive output
 global.console.log = jest.fn();
+
+// Globale Funktionen der gemeinsamen Skripte bereitstellen
+Object.assign(
+  global,
+  require('../scripts/utils.js'),
+  require('../scripts/history.js'),
+  require('../scripts/logic_units.js')
+);
 
 // Import the functions from render_patients.js safely
 const {
   getResourceAbbreviation,
   updatePatientDispositionStatus,
   toggleDispositionStatus,
-  toggleDispositionIgnore,
-  triggerDispositionUpdate,
-  loadPatients
+  toggleDispositionIgnore
 } = require('../scripts/render_patients.js');
 
 describe('render_patients.js', () => {
@@ -106,13 +103,13 @@ describe('render_patients.js', () => {
       };
       
       trupps = [
-        { name: 'Trupp1', patientInput: 1, status: 3 },
-        { name: 'Trupp2', patientInput: 2, status: 1 }
+        { name: 'Trupp1', patientAssignments: [{ patientId: 1 }], status: 3 },
+        { name: 'Trupp2', patientAssignments: [{ patientId: 2 }], status: 1 }
       ];
       
       rtms = [
-        { name: 'RTM1', patientInput: 1, status: 3, rtmType: 80 },
-        { name: 'RTM2', patientInput: 2, status: 1, rtmType: 83 }
+        { name: 'RTM1', patientAssignments: [{ patientId: 1 }], status: 3, rtmType: 80 },
+        { name: 'RTM2', patientAssignments: [{ patientId: 2 }], status: 1, rtmType: 83 }
       ];
     });
 
@@ -147,6 +144,23 @@ describe('render_patients.js', () => {
       expect(patient.dispositionStatus['NEF']).toBe('dispatched');
     });
 
+    test('should dispatch First Responder with the second Trupp', () => {
+      patient.suggestedResources = ['Trupp', 'First Responder'];
+      updatePatientDispositionStatus(patient, trupps, rtms);
+      expect(patient.dispositionStatus['First Responder']).toBeUndefined();
+
+      trupps[1] = { name: 'Trupp2', patientAssignments: [{ patientId: 1 }], status: 4 };
+      updatePatientDispositionStatus(patient, trupps, rtms);
+      expect(patient.dispositionStatus['First Responder']).toBe('dispatched');
+    });
+
+    test('should let a NEF cover the optional doctor', () => {
+      patient.suggestedResources = ['Ggf. UHS-Notarzt oder NEF'];
+      rtms[0].rtmType = 82;
+      updatePatientDispositionStatus(patient, trupps, rtms);
+      expect(patient.dispositionStatus['Ggf. UHS-Notarzt oder NEF']).toBe('dispatched');
+    });
+
     test('should preserve manual disposition status', () => {
       patient.dispositionStatus['Trupp'] = 'dispatched';
       patient.dispositionStatus['RTM_ignored'] = true;
@@ -163,11 +177,10 @@ describe('render_patients.js', () => {
   });
 
   describe('toggleDispositionStatus', () => {
-    test('should handle non-existent patient by throwing error', () => {
-      // The actual implementation will throw because patient is undefined
+    test('should ignore a non-existent patient', () => {
       expect(() => {
         toggleDispositionStatus(999, 'Trupp');
-      }).toThrow();
+      }).not.toThrow();
     });
   });
 
@@ -219,77 +232,6 @@ describe('render_patients.js', () => {
       }).not.toThrow();
       
       expect(global.loadPatients).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('triggerDispositionUpdate', () => {
-    test('should dispatch custom event', () => {
-      triggerDispositionUpdate();
-      
-      expect(CustomEvent).toHaveBeenCalledWith('dispositionUpdate');
-      // Just verify the function doesn't throw, since the mock setup is complex
-    });
-  });
-
-  describe('loadPatients', () => {
-    beforeEach(() => {
-      // Mock DOM elements
-      document.getElementById = jest.fn((id) => {
-        if (id === 'activePatients') {
-          return { 
-            innerHTML: '',
-            style: { display: 'block' }
-          };
-        }
-        if (id === 'inUhsPatients' || id === 'dismissedPatients') {
-          return { 
-            style: { display: 'none' }
-          };
-        }
-        if (id === 'patients-table-body') {
-          return {
-            appendChild: jest.fn()
-          };
-        }
-        return null;
-      });
-      
-      // Mock patients data
-      const patients = [
-        {
-          id: 1,
-          status: 'gemeldet',
-          diagnosis: 'Test diagnosis',
-          age: 30,
-          gender: 'M',
-          location: 'Test location',
-          suggestedResources: ['Trupp', 'RTW'],
-          dispositionStatus: {},
-          team: ['Trupp1'],
-          rtm: ['RTM1'],
-          history: ['Test entry']
-        }
-      ];
-      
-      mockLocalStorage.setItem('patients', JSON.stringify(patients));
-      mockLocalStorage.setItem('trupps', JSON.stringify([]));
-      mockLocalStorage.setItem('rtms', JSON.stringify([]));
-    });
-
-    test('should handle missing DOM elements gracefully', () => {
-      document.getElementById = jest.fn(() => null);
-      
-      expect(() => {
-        loadPatients();
-      }).not.toThrow();
-    });
-
-    test('should load and display patients when DOM is ready', () => {
-      expect(() => {
-        loadPatients();
-      }).not.toThrow();
-      
-      expect(document.getElementById).toHaveBeenCalledWith('activePatients');
     });
   });
 });

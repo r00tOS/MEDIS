@@ -1,124 +1,49 @@
-// sites/main.js
-
+/**
+ * Anlegen neuer Patienten mit fortlaufender Nummer.
+ */
 (function (global) {
-  // 0) globalen Zähler initialisieren und bei storage-Events synchronisieren
-  global.nextPatientNumber =
-    parseInt(localStorage.getItem("nextPatientNumber"), 10) || 1;
+  /**
+   * Liest die nächste freie Patientennummer aus dem localStorage.
+   * @returns {number} Nächste Patientennummer, mindestens 1.
+   */
+  function readNextPatientNumber() {
+    return parseInt(localStorage.getItem("nextPatientNumber"), 10) || 1;
+  }
+
+  global.nextPatientNumber = readNextPatientNumber();
   window.addEventListener("storage", (e) => {
     if (e.key === "nextPatientNumber") {
       global.nextPatientNumber = parseInt(e.newValue, 10) || 1;
     }
   });
 
-  // 1) zentrale Patient-Erzeugung
-  global.newPatient = function ({
-    team = [],
-    location = "",
-    initialStatus = "gemeldet",
-  } = {}) {
-    // ID ziehen und hochzählen
-    const next = global.nextPatientNumber;
-    global.nextPatientNumber = next + 1;
-    localStorage.setItem("nextPatientNumber", String(next + 1));
+  /**
+   * Legt einen neuen Patienten im Status "gemeldet" an und speichert ihn.
+   * @param {Object} [options] - Startwerte.
+   * @param {string|string[]} [options.team] - Name eines oder mehrerer Trupps.
+   * @param {string} [options.location] - Standort.
+   * @returns {number} Nummer des neuen Patienten.
+   */
+  global.newPatient = function ({ team = [], location = "" } = {}) {
+    // Die nächste Nummer lässt sich in den Einstellungen auf eine vergebene setzen
+    const patients = readList("patients");
+    let id = readNextPatientNumber();
+    while (patients.some((patient) => String(patient.id) === String(id))) id += 1;
+    global.nextPatientNumber = id + 1;
+    localStorage.setItem("nextPatientNumber", String(id + 1));
 
-    // Patientendaten zusammenbauen
     const now = Date.now();
     const patient = {
-      id: next,
+      id,
       createdAt: now,
-      status: initialStatus,
-      statusTimestamps: {
-        gemeldet: now,
-        ...(initialStatus !== "gemeldet" ? { [initialStatus]: now } : {}),
-      },
+      status: "gemeldet",
+      statusTimestamps: { gemeldet: now },
       team: Array.isArray(team) ? team : [team],
       location,
-      
     };
-    addHistoryEvent(patient, "status", "gemeldet")
-    // in den Storage schreiben und Event feuern
-    const all = JSON.parse(localStorage.getItem("patients") || "[]");
-    all.push(patient);
-    localStorage.setItem("patients", JSON.stringify(all));
-    window.dispatchEvent(
-      new StorageEvent("storage", {
-        key: "patients",
-        newValue: JSON.stringify(all),
-      })
-    );
+    addHistoryEvent(patient, "status", "gemeldet");
 
-    return next;
+    writeLists({ patients: [...patients, patient] });
+    return id;
   };
 })(window);
-
-function getCurrentTime() {
-  return new Date().toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-
-      // Disposition status functions
-      function toggleDispositionStatus(patientId, resource) {
-        const patients = JSON.parse(localStorage.getItem("patients") || "[]");
-        const patient = patients.find(p => p.id === patientId);
-        if (!patient) return;
-
-        if (!patient.dispositionStatus) {
-          patient.dispositionStatus = {};
-        }
-
-        // Toggle between dispatched and required
-        if (patient.dispositionStatus[resource] === 'dispatched') {
-          delete patient.dispositionStatus[resource];
-        } else {
-          patient.dispositionStatus[resource] = 'dispatched';
-        }
-
-        localStorage.setItem("patients", JSON.stringify(patients));
-        window.dispatchEvent(new StorageEvent("storage", {
-          key: "patients",
-          newValue: JSON.stringify(patients),
-        }));
-
-        // Call appropriate render function based on what's available
-        if (typeof renderRTMs === 'function') {
-          renderRTMs();
-        } else if (typeof renderTrupps === 'function') {
-          renderTrupps();
-        } else if (typeof loadPatients === 'function') {
-          loadPatients();
-        }
-      }
-
-      function toggleDispositionIgnore(event, patientId, resource) {
-        event.preventDefault();
-        event.stopPropagation();
-
-        const patients = JSON.parse(localStorage.getItem("patients") || "[]");
-        const patient = patients.find(p => p.id === patientId);
-        if (!patient) return;
-
-        if (!patient.dispositionStatus) {
-          patient.dispositionStatus = {};
-        }
-
-        const ignoreKey = resource + '_ignored';
-        patient.dispositionStatus[ignoreKey] = !patient.dispositionStatus[ignoreKey];
-
-        localStorage.setItem("patients", JSON.stringify(patients));
-        window.dispatchEvent(new StorageEvent("storage", {
-          key: "patients",
-          newValue: JSON.stringify(patients),
-        }));
-
-        // Call appropriate render function based on what's available
-        if (typeof renderRTMs === 'function') {
-          renderRTMs();
-        } else if (typeof renderTrupps === 'function') {
-          renderTrupps();
-        } else if (typeof loadPatients === 'function') {
-          loadPatients();
-        }
-      }

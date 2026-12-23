@@ -1,0 +1,452 @@
+/*
+ * Trupp-, RTM- und Patienten-Tracker: Tabellen, Statusmenü,
+ * Dispositionssymbole und Historie.
+ */
+
+.tracker {
+  padding: 0.75rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.toolbar .form-control {
+  width: 160px;
+}
+
+/* ---------- Tabellen ---------- */
+
+.units-table,
+.patients-table {
+  margin: 0;
+  vertical-align: middle;
+}
+
+.units-table th,
+.patients-table > thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  --bs-table-bg: var(--bs-tertiary-bg);
+}
+
+.section-header-row {
+  --bs-table-bg: var(--bs-secondary-bg);
+}
+
+.section-header h3 {
+  margin: 0;
+  padding-left: 0.5rem;
+  border-left: 4px solid var(--bs-primary);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.unit-row {
+  --accent: var(--state-inactive);
+}
+
+.unit-row.einsatz {
+  --accent: var(--state-mission);
+}
+
+.unit-row.einsatz-beendet {
+  --accent: var(--state-finished);
+}
+
+.unit-row.pause {
+  --accent: var(--state-break);
+}
+
+.unit-row.rueckhaltung {
+  --accent: var(--state-standby);
+}
+
+.unit-row.spielfeldrand {
+  --accent: var(--state-special);
+}
+
+.unit-row.patient {
+  --accent: var(--state-patient);
+}
+
+.unit-row.ueberzogen {
+  --accent: var(--state-overdue);
+  outline: 2px solid var(--state-overdue);
+  outline-offset: -2px;
+}
+
+.unit-row.move-out {
+  opacity: 0;
+  transform: translateX(100px);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.unit-name {
+  min-width: 110px;
+}
+
+.unit-name.u18 {
+  background-image: linear-gradient(90deg, rgba(255, 213, 0, 0.35), transparent);
+}
+
+.location-patient-cell {
+  min-width: 200px;
+}
+
+.time-cell {
+  min-width: 120px;
+}
+
+.time-display {
+  font-weight: 600;
+}
+
+.patrol-location {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.patient-info {
+  padding: 0.3rem 0.6rem;
+  border-left: 3px solid var(--bs-primary);
+  border-radius: var(--bs-border-radius-sm);
+  background: var(--bs-body-bg);
+}
+
+.patient-info + .patient-info {
+  margin-top: 0.35rem;
+}
+
+.patient-info strong {
+  display: block;
+}
+
+.time-cell small,
+.patient-info small {
+  color: var(--bs-secondary-color);
+}
+
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  margin: 4px 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--bs-secondary-bg);
+}
+
+.progress-fill {
+  height: 100%;
+  background: #28a745;
+}
+
+.progress-fill:is([data-progress="4"], [data-progress="5"]) {
+  background: #9acd32;
+}
+
+.progress-fill:is([data-progress="6"], [data-progress="7"]) {
+  background: #ffc107;
+}
+
+.progress-fill:is([data-progress="8"], [data-progress="9"]) {
+  background: #ff8c00;
+}
+
+.progress-fill[data-progress="10"] {
+  background: #dc3545;
+}
+
+/* ---------- Status ---------- */
+
+.status-code {
+  display: inline-block;
+  min-width: 1.7em;
+  margin-right: 0.4em;
+  padding: 0.05em 0.35em;
+  border: 1px solid;
+  border-radius: 0.2rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.status-toggle {
+  text-align: left;
+}
+
+.status-menu {
+  display: none;
+  position: fixed;
+  z-index: 1080;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-body-bg);
+  box-shadow: var(--bs-box-shadow);
+}
+
+.status-menu.open {
+  display: block;
+}
+
+.status-menu button {
+  width: 100%;
+  padding: 0.35rem 0.6rem;
+  border: none;
+  border-radius: var(--bs-border-radius-sm);
+  color: inherit;
+  background: none;
+  text-align: left;
+}
+
+.status-menu button:is(:hover, :focus-visible) {
+  background: var(--bs-tertiary-bg);
+}
+
+.status-menu .status-menu-hint {
+  padding: 0.35rem 0.6rem;
+  color: var(--bs-secondary-color);
+}
+
+/* ---------- Patienten ---------- */
+
+.patient-row {
+  cursor: pointer;
+}
+
+.status-indicator {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.expand-btn {
+  display: inline-block;
+  color: var(--bs-secondary-color);
+  transition: transform 0.2s;
+}
+
+.expanded .expand-btn {
+  transform: rotate(180deg);
+}
+
+.patient-location {
+  display: inline-block;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.resource-tag {
+  display: inline-block;
+  margin: 1px 4px 1px 0;
+  white-space: nowrap;
+}
+
+.resource-tag .status-code {
+  margin: 0;
+  font-size: 0.8em;
+}
+
+.expandable-row {
+  display: none;
+}
+
+.expandable-row.open {
+  display: table-row;
+}
+
+.patient-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem;
+  padding: 0.5rem;
+}
+
+.patient-details h4 {
+  font-size: 1.05rem;
+}
+
+.patient-details h5 {
+  margin-top: 0.75rem;
+  font-size: 0.95rem;
+}
+
+.assignment-section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.assigned-resource {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-sm);
+}
+
+.history-container {
+  max-height: 260px;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  overflow-y: auto;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+
+.history-container ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-container li {
+  padding: 0.15rem 0;
+}
+
+.slide-in {
+  animation: slide-in 0.3s ease;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+
+/* ---------- Dispositionssymbole ---------- */
+
+.disposition-symbols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.patient-info .disposition-symbols {
+  margin-top: 0.3rem;
+}
+
+.disposition-symbol {
+  min-width: 32px;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid;
+  border-radius: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.disposition-symbol.required {
+  color: var(--bs-danger-text-emphasis);
+  background: var(--bs-danger-bg-subtle);
+  border-color: var(--bs-danger-border-subtle);
+  animation: blink 1.5s infinite;
+}
+
+.disposition-symbol.ignored {
+  color: var(--bs-warning-text-emphasis);
+  background: var(--bs-warning-bg-subtle);
+  border-color: var(--bs-warning-border-subtle);
+}
+
+.disposition-symbol.dispatched {
+  color: var(--bs-success-text-emphasis);
+  background: var(--bs-success-bg-subtle);
+  border-color: var(--bs-success-border-subtle);
+}
+
+@keyframes blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+
+  51%,
+  100% {
+    opacity: 0.3;
+  }
+}
+
+/* ---------- Dialoge ---------- */
+
+.history-modal h3 {
+  margin: 0.25rem 0 0;
+  font-size: 1rem;
+}
+
+.history-list {
+  display: grid;
+  gap: 0.35rem;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.history-item {
+  padding: 0.35rem 0.6rem;
+  border-left: 3px solid var(--bs-border-color);
+  background: var(--bs-tertiary-bg);
+}
+
+.history-item-location {
+  border-color: var(--state-mission);
+}
+
+.history-item-patient {
+  border-color: var(--state-patient);
+}
+
+.rtm-number-inputs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.rtm-number-inputs input {
+  width: 70px;
+  text-align: center;
+  appearance: textfield;
+}
+
+.rtm-number-inputs input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.rtm-preview {
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ---------- Druck ---------- */
+
+@media print {
+  button,
+  .modal,
+  .context-menu {
+    display: none !important;
+  }
+
+  .disposition-symbol {
+    animation: none;
+  }
+}

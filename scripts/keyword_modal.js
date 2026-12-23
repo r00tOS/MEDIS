@@ -1,699 +1,330 @@
-function onSearchInput() {
-  const term = document
-    .getElementById("searchInput")
-    .value.trim()
-    .toLowerCase();
-  const resultsDiv = document.getElementById("searchResults");
+/**
+ * Dialog für Patientendaten und Stichwort. Er wird beim Anlegen und beim
+ * Bearbeiten eines Patienten verwendet.
+ *
+ * Laufen die Tracker als iframe in index.html, zeigt die Hauptseite den Dialog,
+ * damit er das ganze Fenster überdeckt. Tracker und Hauptseite tauschen dafür
+ * zwei Nachrichten aus: "openPatientEditor" und "patientEdited". Gespeichert wird
+ * immer im Tracker, denn mit file:// sieht die Hauptseite Änderungen der iframes
+ * im localStorage erst verzögert.
+ */
 
-  if (term === "") {
-    // Leeres Suchfeld → zurück zu normalem Modus
-    resultsDiv.style.display = "none";
-    document.getElementById("categoryList").style.display = "block";
-    document.getElementById("keywordList").style.display = "block";
-    return;
-  }
-
-  // Suche in allen Kategorien→Keywords
-  const hits = [];
-  alarmConfig.forEach((cat, ci) => {
-    cat.keywords.forEach((kw, ki) => {
-      if (kw.word.toLowerCase().includes(term)) {
-        hits.push({ ci, ki, word: kw.word });
-      }
-    });
-  });
-
-  // Ergebnis-Liste aufbauen
-  resultsDiv.innerHTML = "";
-  hits.forEach((hit) => {
-    const div = document.createElement("div");
-    div.className = "item";
-    div.textContent = `${alarmConfig[hit.ci].name} ➔ ${hit.word}`;
-    div.onclick = () => {
-      // Treffer auswählen und Modal zurücksetzen
-      selectedCategory = hit.ci;
-      selectedKeyword = hit.ki;
-      document.getElementById("searchInput").value = hit.word;
-      document.getElementById("otherDetail").style.display = /^sonstiger/i.test(
-        hit.word
-      )
-        ? "block"
-        : "none";
-    };
-    resultsDiv.appendChild(div);
-  });
-
-  // UI-Umschaltung
-  resultsDiv.style.display = "block";
-  document.getElementById("categoryList").style.display = "none";
-  document.getElementById("keywordList").style.display = "none";
-}
-
-function openKeywordModal(patientId) {
-  currentPatientId = patientId;
-  selectedCategory = null;
-  selectedKeyword = null;
-  document.getElementById("searchInput").value = "";
-  document.getElementById("searchResults").style.display = "none";
-  document.getElementById("categoryList").style.display = "block";
-  document.getElementById("keywordList").style.display = "block";
-  renderCategoryList();
-  document.getElementById("keywordList").innerHTML = "";
-  document.getElementById("keywordModal").style.display = "flex";
-}
-
-// Funktion zum Rendern der Kategorienliste
-function renderCategoryList() {
-  const catDiv = document.getElementById("categoryList");
-  catDiv.innerHTML = "";  // Leeren der Kategorie-Liste
-
-  alarmConfig.forEach((c, i) => {
-    const d = document.createElement("div");
-    d.textContent = c.name;
-    d.className = "item";  // Keine "selected"-Markierung hinzufügen
-    if (selectedCategory === i) {
-      d.classList.add("selected");  // Markiere die ausgewählte Kategorie
-    }
-    d.onclick = () => {
-      selectedCategory = i; // Setzen der ausgewählten Kategorie
-      selectedKeyword = null; // Zurücksetzen der ausgewählten Keywords
-      renderCategoryList(); // Erneutes Rendern der Kategorie-Liste
-      renderKeywordList();  // Erneutes Rendern der Keyword-Liste
-    };
-    catDiv.appendChild(d);
-  });
-}
-
-function renderKeywordList() {
-  const kwDiv = document.getElementById("keywordList");
-  kwDiv.innerHTML = "";
-  document.getElementById("otherDetail").style.display = "none"; // immer verstecken
-  if (selectedCategory === null) return;
-
-  alarmConfig[selectedCategory].keywords.forEach((kw, j) => {
-    const d = document.createElement("div");
-    d.textContent = kw.word;
-    d.className = "item" + (selectedKeyword === j ? " selected" : "");
-    d.onclick = () => {
-      selectedKeyword = j;
-      renderKeywordList();
-      // Wenn das Wort mit "sonstiger" (case-insensitive) anfängt → Feld einblenden
-      if (/^sonstiger/i.test(kw.word)) {
-        document.getElementById("otherDetail").style.display = "block";
-        document.getElementById("otherInput").value = "";
-      } else {
-        document.getElementById("otherDetail").style.display = "none";
-      }
-    };
-    kwDiv.appendChild(d);
-  });
-}
-
-function confirmKeyword() {
-  if (selectedCategory === null || selectedKeyword === null) {
-    return alert("Bitte Kategorie und Stichwort wählen");
-  }
-  let cfg = alarmConfig[selectedCategory].keywords[selectedKeyword];
-  let finalWord = cfg.word;
-
-  // Wenn Zusatz-Feld sichtbar, hänge den Input an
-  if (document.getElementById("otherDetail").style.display === "block") {
-    const extra = document.getElementById("otherInput").value.trim();
-    if (!extra) {
-      return alert("Bitte die Art des Notfalls genauer beschreiben.");
-    }
-    finalWord += " – " + extra;
-  }
-
-  // 1) Diagnosis-Feld setzen
-  updatePatientData(currentPatientId, "diagnosis", finalWord);
-
-  // 2) vorgeschlagene Ressourcen speichern
-  const patients = JSON.parse(localStorage.getItem("patients")) || [];
-  const p = patients.find((x) => x.id === currentPatientId);
-  if (p) {
-    p.suggestedResources = cfg.resources;
-    localStorage.setItem("patients", JSON.stringify(patients));
-  }
-
-  closeKeywordModal();
-  loadPatients(currentPatientId);
-}
-
-function closeKeywordModal() {
-  document.getElementById("keywordModal").style.display = "none";
-}
-
-// aus categories.js kommt window.alarmConfig = { categories: [ … ] }
+// categories.js liefert window.alarmConfig = { categories: [ … ] }
 const alarmConfig = window.alarmConfig.categories;
 
-if (!document.getElementById("nachforderungModal")) {
-  document.body.insertAdjacentHTML(
-    "beforeend",
-    `
-    <div id="nachforderungModal" class="modal" style="display:none; z-index:2000">
-      <div class="modal-content">
-        <span class="close" onclick="closeNachforderungModal()">&times;</span>
-        <h2>Nachforderung disponieren</h2>
-        <div style="margin-bottom:14px">
-          <strong id="nachforderungRequestType"></strong>
-        </div>
-        <div style="margin-bottom:12px;">
-          <label style="margin-right:18px;">
-            <input type="radio" name="nachforderungArt" id="nachforderungTruppRadio" value="trupp" onchange="renderNachforderungModalBody()"> Trupp disponieren
-          </label>
-          <label>
-            <input type="radio" name="nachforderungArt" id="nachforderungRtmRadio" value="rtm" onchange="renderNachforderungModalBody()"> RTM disponieren
-          </label>
-        </div>
-        <div id="nachforderungTruppDiv" style="margin-bottom:12px; display:none;">
-          <label for="nachforderungTruppSelect">Trupp auswählen:</label><br>
-          <select id="nachforderungTruppSelect" style="width:100%;margin-top:3px"></select>
-        </div>
-        <div id="nachforderungRtmDiv" style="margin-bottom:12px; display:none;">
-          <label for="nachforderungRtmInput">RTM-Kennung eintragen:</label><br>
-          <input type="text" id="nachforderungRtmInput" style="width:100%;margin-top:3px">
-        </div>
-        <button class="confirm-btn" onclick="confirmNachforderungModal()">Bestätigen</button>
-      </div>
-    </div>
-  `
-  );
-}
-
-// ENTER-Taste im Nachforderungs-Modal bestätigt das Modal
-document.addEventListener("keydown", function (e) {
-  const modal = document.getElementById("nachforderungModal");
-  if (modal && modal.style.display === "flex" && e.key === "Enter") {
-    e.preventDefault();
-    confirmNachforderungModal();
-  }
-});
-
-const modalTemplate = `
-<div id="keywordModal" class="modal" style="display:none">
-  <div class="modal-content">
-    <span class="close" onclick="closeEditModal()">&times;</span>
-
-    <h2 id="editModalTitle" class="modal-title">Patient</h2>
-
-    <!-- Batch-Edit Felder -->
-    <div class="batch-edit-fields">
-      <!-- 1. Alter -->
-      <label for="editAge">
-        Alter:
-        <input type="number" id="editAge" tabindex="1" />
-      </label>
-
-      <!-- 2. Geschlecht -->
-      <fieldset tabindex="2">
-        <legend>Geschlecht:</legend>
-        <label><input type="radio" name="editGender" value="M" /> M</label>
-        <label><input type="radio" name="editGender" value="W" /> W</label>
-        <label><input type="radio" name="editGender" value="D" /> D</label>
-      </fieldset>
-
-      <!-- 3. Standort -->
-      <label for="editLocation">
-        Standort:
-        <input type="text" id="editLocation" tabindex="6" />
-      </label>
-
-      <!-- 4. Bemerkung -->
-      <label for="editRemarks">
-        Bemerkung:
-        <input type="text" id="editRemarks" tabindex="7" />
-      </label>
-    </div>
-
-    <!-- Keyword-Picker -->
-    <input
-      type="text"
-      id="searchInput"
-      placeholder="Stichwort suchen…"
-      oninput="onSearchInput()"
-      tabindex="8"
-    />
-    <div style="display:flex; gap:10px; height:400px;">
-      <div id="categoryList" class="list" tabindex="9"></div>
-      <div id="keywordList" class="list" tabindex="10"></div>
-      <div id="searchResults" class="list" style="display:none" tabindex="11"></div>
-    </div>
-
-    <div id="otherDetail" style="margin-top:10px; display:none">
-  <label for="otherInput"><strong>Bitte genauer beschreiben:</strong></label><br>
-  <input
-    type="text"
-    id="otherInput"
-    style="width:100%; padding:6px; box-sizing:border-box" />
-</div>
-
-    <button class="confirm-btn" onclick="confirmEdit()" tabindex="12">
-      Bestätigen
-    </button>
-  </div>
-</div>`;
-
+/** ID des Patienten, der gerade bearbeitet wird. */
 let editPatientId = null;
-let currentPatientId = null;
+/** Fenster des Trackers, für den die Hauptseite den Dialog zeigt. null beim Dialog der eigenen Seite. */
+let editRequester = null;
+/** Empfänger von Nachrichten. Mit file:// gibt es keinen Ursprung, der sich einschränken lässt. */
+const MESSAGE_ORIGIN = location.protocol === "file:" ? "*" : location.origin;
+/** Werte der Eingabefelder beim Öffnen. Gespeichert wird nur, was davon abweicht. */
+let initialEditFields = {};
+/** Index der gewählten Kategorie. */
 let selectedCategory = null;
+/** Index des gewählten Stichworts in der Kategorie. */
 let selectedKeyword = null;
 
-// Helper: Modal injizieren und öffnen/schließen
-let modalInjected = false;
-
 document.addEventListener("DOMContentLoaded", () => {
-  if (!modalInjected) {
-    document.body.insertAdjacentHTML("beforeend", modalTemplate);
-    modalInjected = true;
-    renderCategoryList();
+  if (document.getElementById("keywordModal")) return;
+  document.body.insertAdjacentHTML("beforeend", `
+<div id="keywordModal" class="modal" style="display:none">
+  <div class="modal-content">
+    <button type="button" class="btn-close" aria-label="Schließen" onclick="closeEditModal()"></button>
+    <h2 id="editModalTitle">Patient</h2>
+
+    <div class="batch-edit-fields">
+      <label for="editAge">Alter
+        <input class="form-control" type="number" id="editAge" min="0" max="130" />
+      </label>
+      <fieldset id="editGenderFields" title="Kürzel: M, W oder D drücken">
+        <legend>Geschlecht</legend>
+        <div class="gender-options">
+          <label><input class="form-check-input" type="radio" name="editGender" value="M" /> M</label>
+          <label><input class="form-check-input" type="radio" name="editGender" value="W" /> W</label>
+          <label><input class="form-check-input" type="radio" name="editGender" value="D" /> D</label>
+        </div>
+      </fieldset>
+      <label for="editLocation">Standort
+        <input class="form-control" type="text" id="editLocation" />
+      </label>
+      <label for="editRemarks">Bemerkung
+        <input class="form-control" type="text" id="editRemarks" />
+      </label>
+    </div>
+
+    <input class="form-control" type="text" id="searchInput" placeholder="Stichwort suchen…" oninput="onSearchInput()" />
+    <div class="picker-lists">
+      <div id="categoryList" class="list"></div>
+      <div id="keywordList" class="list"></div>
+      <div id="searchResults" class="list" style="display:none"></div>
+    </div>
+    <label id="otherDetail" for="otherInput" style="display:none">Bitte genauer beschreiben
+      <input class="form-control" type="text" id="otherInput" />
+    </label>
+
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline-secondary" onclick="closeEditModal()">Abbrechen</button>
+      <button type="button" class="btn btn-primary" onclick="confirmEdit()">Bestätigen</button>
+    </div>
+  </div>
+</div>`);
+
+  // Kürzel M/W/D, solange der Fokus auf dem Geschlecht liegt
+  document.getElementById("editGenderFields").addEventListener("keydown", (event) => {
+    const radios = [...document.querySelectorAll('input[name="editGender"]')];
+    const radio = radios.find(({ value }) => value === event.key.toUpperCase());
+    if (!radio) return;
+    radio.checked = true;
+    radio.focus(); // Sonst hält die Tabulatortaste noch einmal beim Geschlecht
+    event.preventDefault();
+  });
+});
+
+// Enter bestätigt, Escape schließt den Dialog
+document.addEventListener("keydown", (event) => {
+  const modal = document.getElementById("keywordModal");
+  if (!modal || modal.style.display !== "flex") return;
+  if (event.key === "Escape") closeEditModal();
+  if (event.key === "Enter" && event.target.tagName !== "BUTTON") {
+    event.preventDefault();
+    confirmEdit();
   }
 });
 
-// openEditModal(), confirmEdit(), closeEditModal(),
-// onSearchInput(), renderCategoryList(), renderKeywordList() …
-// sowie alle Variablen wie selectedCategory, selectedKeyword
-// musst du dort unten ebenfalls einfügen.
+// ---------------------------------------------------------------------------
+// Stichwortauswahl
+// ---------------------------------------------------------------------------
 
-// --- Nachforderung Modal globale Variablen ---
-let nachforderungPatientId = null;
-let nachforderungRequest = null;
-
-// Modal in DOM injizieren, falls noch nicht geschehen
-if (!document.getElementById("nachforderungModal")) {
-  document.body.insertAdjacentHTML("beforeend" /* ...HTML siehe oben... */);
+/**
+ * Blendet das Feld zur genaueren Beschreibung ein, wenn das Stichwort mit "Sonstiger" beginnt.
+ * @param {string} [word] - Gewähltes Stichwort.
+ * @returns {void}
+ */
+function toggleOtherDetail(word = "") {
+  const isOther = /^sonstiger/i.test(word);
+  document.getElementById("otherDetail").style.display = isOther ? "block" : "none";
+  if (isOther) document.getElementById("otherInput").value = "";
 }
 
-// Modal öffnen
-function openNachforderungModal(patientId, request) {
-  nachforderungPatientId = patientId;
-  nachforderungRequest = request;
-  // Modal-Felder zurücksetzen:
-  document.getElementById("nachforderungTruppRadio").checked = false;
-  document.getElementById("nachforderungRtmRadio").checked = false;
-  document.getElementById("nachforderungTruppDiv").style.display = "none";
-  document.getElementById("nachforderungRtmDiv").style.display = "none";
-  document.getElementById("nachforderungRequestType").textContent = request;
-
-  // **Dieses Feld immer leeren!**
-  document.getElementById("nachforderungRtmInput").value = "";
-
-  // Trupp-Liste vorbereiten (wie gehabt)
-  const trupps = JSON.parse(localStorage.getItem("trupps")) || [];
-  const excluded = [6, 3, 12, 4, 7, 8];
-  const options = trupps
-    .filter((t) => !excluded.includes(t.status))
-    .map((t) => `<option value="${t.name}">${t.name}</option>`)
-    .join("");
-  document.getElementById("nachforderungTruppSelect").innerHTML =
-    `<option value="">Wählen…</option>` + options;
-
-  document.getElementById("nachforderungModal").style.display = "flex";
+/**
+ * Zeigt entweder die Suchergebnisse oder die Listen der Kategorien und Stichworte.
+ * @param {boolean} isSearching - true, wenn ein Suchbegriff eingegeben wurde.
+ * @returns {void}
+ */
+function toggleSearchResults(isSearching) {
+  document.getElementById("searchResults").style.display = isSearching ? "block" : "none";
+  document.getElementById("categoryList").style.display = isSearching ? "none" : "block";
+  document.getElementById("keywordList").style.display = isSearching ? "none" : "block";
 }
 
-function renderNachforderungModalBody() {
-  const art = document.querySelector('input[name="nachforderungArt"]:checked');
-  const showTrupp = art && art.value === "trupp";
-  const showRtm = art && art.value === "rtm";
-  document.getElementById("nachforderungTruppDiv").style.display = showTrupp
-    ? "block"
-    : "none";
-  document.getElementById("nachforderungRtmDiv").style.display = showRtm
-    ? "block"
-    : "none";
+/**
+ * Erzeugt einen anklickbaren Listeneintrag.
+ * @param {string} text - Text des Eintrags.
+ * @param {boolean} isSelected - true, wenn der Eintrag ausgewählt ist.
+ * @param {Function} onClick - Aktion beim Anklicken.
+ * @returns {HTMLElement} Element des Eintrags.
+ */
+function createListItem(text, isSelected, onClick) {
+  const item = document.createElement("div");
+  item.className = isSelected ? "item selected" : "item";
+  item.textContent = text;
+  item.onclick = onClick;
+  return item;
 }
 
-// Modal schließen
-function closeNachforderungModal() {
-  document.getElementById("nachforderungModal").style.display = "none";
-  nachforderungPatientId = null;
-  nachforderungRequest = null;
-}
-
-// Bestätigen-Handler
-function confirmNachforderungModal() {
-  const art = document.querySelector('input[name="nachforderungArt"]:checked');
-  if (!art) {
-    alert("Bitte auswählen, ob Trupp oder RTM disponiert werden soll.");
-    return;
-  }
-  const useTrupp = art.value === "trupp";
-  const useRtm = art.value === "rtm";
-  if (!useTrupp && !useRtm) {
-    alert("Bitte auswählen, ob Trupp oder RTM disponiert werden soll.");
-    return;
-  }
-  const patients = JSON.parse(localStorage.getItem("patients")) || [];
-  const patient = patients.find((p) => p.id === nachforderungPatientId);
-  if (!patient) return alert("Patient nicht gefunden!");
-  if (!patient.disposed) patient.disposed = {};
-
-  let entryText = nachforderungRequest;
-  let details = {};
-
-  if (useTrupp) {
-    const sel = document.getElementById("nachforderungTruppSelect");
-    const trupp = sel.value;
-    if (!trupp) {
-      alert("Bitte einen Trupp auswählen.");
-      return;
-    }
-    // Eintragen (wie assignSelectedTrupp)
-    if (!Array.isArray(patient.team)) patient.team = [];
-    patient.team.push(trupp);
-
-    // Status-Logik mit korrekter Timestamp-Behandlung
-    const oldStatus = patient.status;
-    if (patient.status === "gemeldet") {
-      patient.status = "disponiert";
-      addHistoryEvent(patient, "status", "disponiert")
-      
-      // Timestamps korrekt setzen
-      const now = Date.now();
-      patient.statusTimestamps = patient.statusTimestamps || {};
-      if (!patient.statusTimestamps.disponiert) {
-        patient.statusTimestamps.disponiert = now;
-      }
-      
-      // Timer-Berechnung für Statuswechsel
-      recordStatusChange(patient, "disponiert");
-    }
-    
-    // History: Nachforderung + Trupp zugeordnet
-    entryText += ` → Trupp ${trupp} disponiert`;
-    details.trupp = trupp;
-
-    // Trupp-Tracker updaten (wie in assignSelectedTrupp)
-    const trupps = JSON.parse(localStorage.getItem("trupps")) || [];
-    const t = trupps.find((t) => t.name === trupp);
-    if (t) {
-      const now = Date.now();
-      // a) ggf. laufenden Einsatz beenden
-      if (t.currentOrt && t.einsatzStartOrt) {
-        t.einsatzHistorie = t.einsatzHistorie || [];
-        t.einsatzHistorie.push({
-          ort: t.currentOrt,
-          von: t.einsatzStartOrt,
-          bis: now,
-        });
-      }
-      t.status = 3;
-      t.patientInput = patient.id;
-      t.patientStart = now;
-      t.currentEinsatzStart = now;
-      t.currentPauseStart = null;
-      localStorage.setItem("trupps", JSON.stringify(trupps));
-      window.dispatchEvent(
-        new StorageEvent("storage", {
-          key: "trupps",
-          newValue: JSON.stringify(trupps),
-        })
-      );
-    }
-  }
-
-  if (useRtm) {
-    const rtmKennung = document
-      .getElementById("nachforderungRtmInput")
-      .value.trim();
-    if (!rtmKennung) {
-      alert("Bitte RTM-Kennung eintragen.");
-      return;
-    }
-    if (!Array.isArray(patient.rtm)) patient.rtm = [];
-    patient.rtm.push(rtmKennung);
-    entryText += ` → RTM ${rtmKennung} disponiert`;
-    details.rtm = rtmKennung;
-    
-    // Status-Logik mit korrekter Timestamp-Behandlung
-    // WICHTIG: Finale Status nicht ändern
-    const oldStatus = patient.status;
-    if (patient.status === "gemeldet" && 
-        oldStatus !== "Entlassen" && 
-        oldStatus !== "Transport in KH") {
-      patient.status = "disponiert";
-      addHistoryEvent(patient, "status", "disponiert")
-      
-      // Timestamps korrekt setzen
-      const now = Date.now();
-      patient.statusTimestamps = patient.statusTimestamps || {};
-      if (!patient.statusTimestamps.disponiert) {
-        patient.statusTimestamps.disponiert = now;
-      }
-      
-      // Timer-Berechnung für Statuswechsel
-      recordStatusChange(patient, "disponiert");
-    }
-  }
-
-  // Nachforderung als "disponiert" markieren, Details speichern
-  patient.disposed[nachforderungRequest] = details;
-  patient.history = patient.history || [];
-  addHistoryEvent(patient, "assignedRTM", entryText);
-
-  // Persistieren und UI refresh
-  localStorage.setItem("patients", JSON.stringify(patients));
-  
-  // Storage-Event auslösen
-  window.dispatchEvent(
-    new StorageEvent("storage", {
-      key: "patients",
-      newValue: JSON.stringify(patients),
-    })
-  );
-  
-  closeNachforderungModal();
-  loadPatients(nachforderungPatientId);
-}
-
-function openEditModal(id) {
-  editPatientId = id;
-  const patients = JSON.parse(localStorage.getItem("patients")) || [];
-  const p = patients.find((x) => x.id === id);
-  if (!p) return;
-
-  // 1) Alle Felder vorbefüllen
-  document.getElementById("editAge").value = p.age || "";
-  document.getElementById("editLocation").value = p.location || "";
-  document.getElementById("editRemarks").value = p.remarks || "";
-
-  // 2) Gender-Radios vorbefüllen: erst alle abwählen, dann vorhandenes setzen
-  document
-    .querySelectorAll('#keywordModal input[name="editGender"]')
-    .forEach((radio) => {
-      radio.checked = false;
-    });
-  if (p.gender) {
-    const sel = document.querySelector(
-      `#keywordModal input[name="editGender"][value="${p.gender}"]`
-    );
-    if (sel) sel.checked = true;
-  }
-
-  // 3) Keyword-Modal zurücksetzen
-  selectedCategory = null;  // Kategorie zurücksetzen
-  selectedKeyword = null;   // Keyword zurücksetzen
-
-  // 4) UI zurücksetzen
-  document.getElementById("searchInput").value = "";  // Suchfeld zurücksetzen
-  document.getElementById("otherDetail").style.display = "none";  // Immer ausblenden, wenn keine Kategorie ausgewählt
-  document.getElementById("categoryList").style.display = "block";  // Kategorien-Liste einblenden
-  document.getElementById("keywordList").style.display = "block";   // Keyword-Liste einblenden
-  document.getElementById("searchResults").style.display = "none";  // Suchergebnisse ausblenden
-
-  // Leeren der Keyword-Liste
-  document.getElementById("keywordList").innerHTML = "";
-
-  // 5) Alle Kategorie-Auswahlmarkierungen entfernen
-  resetCategorySelection();  // Die Kategorien-Darstellung zurücksetzen
-
-  // 6) Rendern der Kategorienliste (nichts ausgewählt)
+/**
+ * Durchsucht alle Stichworte nach der Eingabe im Suchfeld. Eine frühere Auswahl
+ * verfällt, weil sie neben den Treffern nicht mehr zu sehen ist.
+ * @returns {void}
+ */
+function onSearchInput() {
+  const term = document.getElementById("searchInput").value.trim().toLowerCase();
+  selectedCategory = null;
+  selectedKeyword = null;
   renderCategoryList();
+  renderKeywordList();
+  toggleSearchResults(term !== "");
+  if (term === "") return;
 
-  // 7) Modal anzeigen
-  const modal = document.getElementById("keywordModal");
-  modal.style.display = "flex";
+  const results = document.getElementById("searchResults");
+  results.innerHTML = "";
+  alarmConfig.forEach((category, categoryIndex) => {
+    category.keywords.forEach(({ word }, keywordIndex) => {
+      if (!word.toLowerCase().includes(term)) return;
+      const item = createListItem(`${category.name} ➔ ${word}`, false, () => {
+        selectedCategory = categoryIndex;
+        selectedKeyword = keywordIndex;
+        document.getElementById("searchInput").value = word;
+        toggleOtherDetail(word);
+      });
+      results.appendChild(item);
+    });
+  });
+}
 
-  // 8) Alter-Feld fokussieren
+/**
+ * Zeichnet die Liste der Kategorien.
+ * @returns {void}
+ */
+function renderCategoryList() {
+  const list = document.getElementById("categoryList");
+  list.innerHTML = "";
+  alarmConfig.forEach((category, index) => {
+    const item = createListItem(category.name, selectedCategory === index, () => {
+      selectedCategory = index;
+      selectedKeyword = null;
+      renderCategoryList();
+      renderKeywordList();
+    });
+    list.appendChild(item);
+  });
+}
+
+/**
+ * Zeichnet die Stichworte der gewählten Kategorie.
+ * @returns {void}
+ */
+function renderKeywordList() {
+  const list = document.getElementById("keywordList");
+  list.innerHTML = "";
+  toggleOtherDetail();
+  if (selectedCategory === null) return;
+
+  alarmConfig[selectedCategory].keywords.forEach(({ word }, index) => {
+    const item = createListItem(word, selectedKeyword === index, () => {
+      selectedKeyword = index;
+      renderKeywordList();
+      toggleOtherDetail(word);
+    });
+    list.appendChild(item);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Dialog
+// ---------------------------------------------------------------------------
+
+/**
+ * Öffnet den Dialog für einen gespeicherten Patienten.
+ * @param {number|string} patientId - ID des Patienten.
+ * @returns {void}
+ */
+function openEditModal(patientId) {
+  const patient = readList("patients").find((p) => isSameId(p.id, patientId));
+  if (!patient) return;
+  if (window.parent === window) showEditModal(patient);
+  else window.parent.postMessage({ type: "openPatientEditor", patient }, MESSAGE_ORIGIN);
+}
+
+window.addEventListener("message", ({ data, source }) => {
+  const isFromTracker = [...document.querySelectorAll("iframe")].some((f) => f.contentWindow === source);
+  if (data?.type === "openPatientEditor" && isFromTracker) {
+    showEditModal(data.patient);
+    editRequester = source;
+  }
+  if (data?.type === "patientEdited" && source === window.parent) {
+    savePatientEdit(data.patientId, data.changes);
+  }
+});
+
+/**
+ * Füllt den Dialog mit den Daten eines Patienten und zeigt ihn an.
+ * @param {Object} patient - Patient.
+ * @returns {void}
+ */
+function showEditModal(patient) {
+  editPatientId = patient.id;
+  selectedCategory = null;
+  selectedKeyword = null;
+
+  document.getElementById("editModalTitle").textContent = `Patient ${patient.id}`;
+  document.getElementById("editAge").value = patient.age || "";
+  document.getElementById("editLocation").value = patient.location || "";
+  document.getElementById("editRemarks").value = patient.remarks || "";
+  document.getElementById("searchInput").value = "";
+  document.querySelectorAll('input[name="editGender"]').forEach((radio) => {
+    radio.checked = radio.value === patient.gender;
+  });
+  toggleSearchResults(false);
+  renderCategoryList();
+  renderKeywordList();
+  initialEditFields = readEditFields();
+
+  document.getElementById("keywordModal").style.display = "flex";
   const ageInput = document.getElementById("editAge");
-  if (ageInput) {
-    ageInput.focus();
-    ageInput.select();
-  }
-
-  // 9) Gender-Shortcut: nur aktiv, wenn Gender-Feld fokussiert ist
-  const genderFieldset = document.querySelector("#keywordModal fieldset");
-  function onGenderKey(e) {
-    const k = e.key.toLowerCase();
-    if (["m", "w", "d"].includes(k)) {
-      const target = document.querySelector(
-        `input[name="editGender"][value="${k.toUpperCase()}"]`
-      );
-      if (target) target.checked = true;
-      e.preventDefault();
-    }
-  }
-  // Listener nur auf das Fieldset setzen
-  genderFieldset.addEventListener("keydown", onGenderKey);
-
-  // 10) Beim Schließen Listener entfernen
-  const closeBtn = modal.querySelector(".close");
-  const cleanup = () => {
-    modal.removeEventListener("keydown", onGenderKey);
-    genderFieldset.removeEventListener("keydown", onGenderKey);
-  };
-  closeBtn.onclick = () => {
-    modal.style.display = "none";
-    cleanup();
-  };
+  ageInput.focus();
+  ageInput.select();
 }
 
-// Funktion zum Zurücksetzen der visuellen Markierungen der Kategorien
-function resetCategorySelection() {
-  const categoryListItems = document.querySelectorAll('#categoryList .item');
-  categoryListItems.forEach(item => {
-    item.classList.remove('selected');  // Entfernen der "selected"-Markierung
-  });
-}
-
-// Funktion zum Zurücksetzen der visuellen Markierungen der Keywords
-function resetKeywordSelection() {
-  const keywordListItems = document.querySelectorAll('#keywordList .item');
-  keywordListItems.forEach(item => {
-    item.classList.remove('selected');  // Entfernen der "selected"-Markierung
-  });
-}
-
-
- /**
- * Schließt das Edit-/Keyword-Modal.
+/**
+ * Schließt den Dialog ohne zu speichern.
+ * @returns {void}
  */
 function closeEditModal() {
-  const modal = document.getElementById("keywordModal");
-  if (modal) {
-    modal.style.display = "none";
-  }
+  document.getElementById("keywordModal").style.display = "none";
+  editPatientId = null;
+  editRequester = null;
 }
 
-// ==== Einsatzort-Modal hinzufügen ====
-const einsatzortModalTemplate = `
-<div id="einsatzortModal" class="modal" style="display:none; z-index:2000">
-  <div class="modal-content">
-    <span class="close" onclick="closeEinsatzortModal()">&times;</span>
-    <h2>Einsatzgebiet wählen</h2>
-    <ul id="presetList" class="list"></ul>
-    <div style="margin-top:1em">
-      <input
-  type="text"
-  id="customEinsatzort"
-  placeholder="Eigenen Ort eingeben…"
-  style="width: 100%; max-width: 400px; padding: 8px; font-size: 1rem; box-sizing: border-box;"
-/>
-    </div>
-    <div style="margin-top:1em; text-align:right">
-      <button onclick="closeEinsatzortModal()">Abbrechen</button>
-      <button class="confirm-btn" id="confirmEinsatzort">OK</button>
-    </div>
-  </div>
-</div>
-`;
-document.body.insertAdjacentHTML("beforeend", einsatzortModalTemplate);
+/**
+ * Liest die Eingabefelder des Dialogs.
+ * @returns {{gender: string, age: string, location: string, remarks: string}} Eingaben.
+ */
+function readEditFields() {
+  return {
+    gender: document.querySelector('input[name="editGender"]:checked')?.value || "",
+    age: document.getElementById("editAge").value.trim(),
+    location: document.getElementById("editLocation").value.trim(),
+    remarks: document.getElementById("editRemarks").value.trim(),
+  };
+}
 
-// globale Variable für den gerade bearbeiteten Trupp-Index
-let _pendingTruppIndex = null;
+/**
+ * Ermittelt die Änderungen gegenüber dem Stand beim Öffnen. Felder, die niemand
+ * angefasst hat, fehlen darin, damit sie keine neueren Werte überschreiben.
+ * @returns {Object|null} Neue Werte des Patienten oder null, wenn eine Angabe fehlt.
+ */
+function readEditModal() {
+  const changes = Object.fromEntries(
+    Object.entries(readEditFields()).filter(([field, value]) => value !== initialEditFields[field])
+  );
+  if (selectedCategory === null || selectedKeyword === null) return changes;
 
+  const { word, resources } = alarmConfig[selectedCategory].keywords[selectedKeyword];
+  const needsDetail = document.getElementById("otherDetail").style.display === "block";
+  const detail = document.getElementById("otherInput").value.trim();
+  if (needsDetail && !detail) {
+    alert("Bitte die Art des Notfalls genauer beschreiben.");
+    return null;
+  }
+  changes.diagnosis = needsDetail ? `${word} – ${detail}` : word;
+  changes.suggestedResources = [...resources];
+  return changes;
+}
+
+/**
+ * Übernimmt die Eingaben und schließt den Dialog.
+ * @returns {void}
+ */
 function confirmEdit() {
-  // 1) EINMAL die Patientendaten laden
-  const patients = JSON.parse(localStorage.getItem("patients")) || [];
-  const patient = patients.find(x => x.id === editPatientId);
-  if (!patient) return alert("Kein Patient geladen");
-
-  // 2) ALLE Änderungen an diesem EINEN Objekt machen - KEINE updatePatientData() Aufrufe!
-  const timeStr = getCurrentTime();
-  if (!patient.history) patient.history = [];
-
-  // Gender
-  const g = document.querySelector('input[name="editGender"]:checked');
-  const genderValue = g ? g.value : "";
-  if (patient.gender !== genderValue) {
-    const oldGender = patient.gender;
-    patient.gender = genderValue;
-    if (genderValue) addHistoryEvent(patient, "gender", genderValue, oldGender)
+  const changes = readEditModal();
+  if (!changes) return;
+  const patientId = editPatientId;
+  if (editRequester) {
+    editRequester.postMessage({ type: "patientEdited", patientId, changes }, MESSAGE_ORIGIN);
+  } else {
+    savePatientEdit(patientId, changes);
   }
-  
-  // Age
-  const age = document.getElementById("editAge").value.trim();
-  if (patient.age !== age) {
-    const oldAge = patient.age;
-    patient.age = age;
-    if (age) addHistoryEvent(patient, "age", age, oldAge)
-  }
-  
-  // Location
-  const loc = document.getElementById("editLocation").value.trim();
-  if (patient.location !== loc) {
-    const oldLoc = patient.location;
-    patient.location = loc;
-    if (loc) addHistoryEvent(patient, "location", loc, oldLoc)
-  }
-  
-  // Remarks
-  const rem = document.getElementById("editRemarks").value.trim();
-  if (patient.remarks !== rem) {
-    const oldRem = patient.remarks;
-    patient.remarks = rem;
-    if (rem) addHistoryEvent(patient, "remark", rem, oldRem)
-  }
-
-  // Stichwort-Diagnose
-  if (selectedCategory !== null && selectedKeyword !== null) {
-    const cfg = alarmConfig[selectedCategory].keywords[selectedKeyword];
-    let finalWord = cfg.word;
-
-    if (document.getElementById("otherDetail").style.display === "block") {
-      const extra = document.getElementById("otherInput").value.trim();
-      if (!extra) {
-        return alert("Bitte die Art des Notfalls genauer beschreiben.");
-      }
-      finalWord += " – " + extra;
-    }
-
-    // Diagnose und Ressourcen direkt setzen
-    patient.diagnosis = finalWord;
-    patient.suggestedResources = [...cfg.resources];
-    addHistoryEvent(patient, "diagnosis", finalWord)
-    
-    // Disposition-Status zurücksetzen für neue Ressourcen
-    if (patient.dispositionStatus) {
-      const newDispositionStatus = {};
-      cfg.resources.forEach(resource => {
-        if (patient.dispositionStatus[resource] === 'dispatched') {
-          newDispositionStatus[resource] = 'dispatched';
-        }
-        if (patient.dispositionStatus[resource + '_ignored'] === true) {
-          newDispositionStatus[resource + '_ignored'] = true;
-        }
-      });
-      patient.dispositionStatus = newDispositionStatus;
-    }
-  }
-
-  // 3) EINMAL speichern
-  localStorage.setItem("patients", JSON.stringify(patients));
-
-  // 4) Events auslösen
-  window.dispatchEvent(new StorageEvent("storage", {
-    key: "patients",
-    newValue: JSON.stringify(patients),
-  }));
-
-  // 5) Modal schließen & UI aktualisieren
   closeEditModal();
-  loadPatients(editPatientId);
+}
 
-  // Trupp-Cards neu laden
-  window.dispatchEvent(new StorageEvent('storage', {
-    key: 'trupps',
-    newValue: localStorage.getItem('trupps')
-  }));
+/**
+ * Speichert die Eingaben zu einem Patienten.
+ * @param {number|string} patientId - ID des Patienten.
+ * @param {Object} changes - Neue Werte.
+ * @returns {void}
+ */
+function savePatientEdit(patientId, changes) {
+  if (!applyPatientChanges(patientId, changes)) alert("Der Patient wurde inzwischen gelöscht.");
 }

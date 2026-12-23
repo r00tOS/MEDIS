@@ -16,14 +16,20 @@ describe('Trupp-Status-Tracker (unit tests)', () => {
 
     // 3) Externe Skripte injizieren
     const external = [
+      'utils.js',
+      'history.js',
+      'logic_units.js',
       'categories.js',
+      'status_options.js',
       'logic_patient.js',
       'logic_trupp.js',
-      'render_trupps.js',
+      'context_menu.js',
+      'render_units.js',
       'render_patients.js',
+      'render_trupps.js',
       'main.js',
       'keyword_modal.js',
-      'history.js'
+      'modal.js'
     ];
     for (const name of external) {
       const code = fs.readFileSync(
@@ -53,7 +59,7 @@ describe('Trupp-Status-Tracker (unit tests)', () => {
     const inp = document.getElementById('maxEinsatzTime');
     if (inp) inp.value = String(defaultVal);
     // Und die lexikale Variable:
-    window.eval(`nextMaxEinsatzTime = ${defaultVal};`);
+    window.eval(`maxMissionMinutes = ${defaultVal};`);
   });
 
   test('Initialwert im #maxEinsatzTime Input steht auf 45', () => {
@@ -81,14 +87,14 @@ describe('Trupp-Status-Tracker (unit tests)', () => {
     expect(renderSpy).toHaveBeenCalled();
   });
 
-  test('updateMaxEinsatzTime() speichert neuen Wert in localStorage', () => {
+  test('updateMaxMissionMinutes() speichert neuen Wert in localStorage', () => {
     // lexikale Variable auf 15 setzen
-    window.eval('nextMaxEinsatzTime = 15;');
+    window.eval('maxMissionMinutes = 15;');
     // input spiegelt es (optional, nur zur Vollständigkeit)
     document.getElementById('maxEinsatzTime').value = '15';
 
     // Aufruf
-    window.updateMaxEinsatzTime();
+    window.updateMaxMissionMinutes();
 
     expect(localStorage.getItem('nextMaxEinsatzTime')).toBe('15');
   });

@@ -94,4 +94,18 @@ describe('onSearchInput', () => {
     expect(document.getElementById('otherDetail').style.display)
       .toBe(shouldShow ? 'block' : 'none');
   });
+
+  test('eine neue Eingabe verwirft die bisherige Auswahl', () => {
+    const search = (term) => {
+      document.getElementById('searchInput').value = term;
+      onSearchInput();
+    };
+    search('');
+    document.querySelector('#categoryList .item').click();
+    expect(document.querySelector('.selected')).not.toBeNull();
+
+    search('bewusst');
+    search('');
+    expect(document.querySelector('.selected')).toBeNull();
+  });
 });

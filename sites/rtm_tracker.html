@@ -4,153 +4,44 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RTM-Überwachung</title>
+    <link rel="stylesheet" href="../styles/vendor/bootstrap.min.css" />
     <link rel="stylesheet" href="../styles/main.css" />
-    <link rel="stylesheet" href="../styles/rtm.css" />
-    <link rel="stylesheet" href="../styles/patient.css" />
-    <link rel="stylesheet" href="../styles/disposition_status.css" />
-    <link rel="stylesheet" href="../styles/context_menu.css" />
-    <script src="../scripts/categories.js"></script>
-    <script src="../scripts/logic_patient.js"></script>
-    <script src="../scripts/logic_rtm.js"></script>
-    <script src="../scripts/logic_trupp.js"></script>
-    <script src="../scripts/render_trupps.js"></script>
-    <script src="../scripts/render_rtm.js"></script>
-    <script src="../scripts/render_patients.js"></script>
-    <script src="../scripts/status_options.js"></script>
+    <link rel="stylesheet" href="../styles/tracker.css" />
+    <script src="../scripts/theme.js"></script>
+    <script src="../scripts/utils.js"></script>
     <script src="../scripts/history.js"></script>
-    <style>
-      /* RTM Input Felder: Spinner-Pfeile entfernen */
-      #rtmPart1, #rtmPart2, #rtmPart3 {
-        appearance: textfield;
-        -moz-appearance: textfield; /* Firefox */
-      }
-      
-      #rtmPart1::-webkit-outer-spin-button,
-      #rtmPart1::-webkit-inner-spin-button,
-      #rtmPart2::-webkit-outer-spin-button,
-      #rtmPart2::-webkit-inner-spin-button,
-      #rtmPart3::-webkit-outer-spin-button,
-      #rtmPart3::-webkit-inner-spin-button {
-        -webkit-appearance: none; /* Chrome, Safari, Edge */
-        margin: 0;
-      }
-
-      /* Responsive RTM Layout */
-      .section {
-        width: 100%;
-        margin-bottom: 20px;
-      }
-
-      #einsatzContainer, #pauseContainer, #nichtContainer {
-        width: 100%;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        justify-content: flex-start;
-      }
-
-      /* RTM Karten responsive machen */
-      .rtm-card {
-        flex: 1 1 auto;
-        min-width: 300px;
-        max-width: 400px;
-        box-sizing: border-box;
-      }
-
-      /* Für größere Bildschirme mehr Spalten */
-      @media (min-width: 1200px) {
-        .rtm-card {
-          flex: 1 1 calc(33.333% - 10px);
-        }
-      }
-
-      @media (min-width: 1600px) {
-        .rtm-card {
-          flex: 1 1 calc(25% - 10px);
-        }
-      }
-
-      @media (min-width: 2000px) {
-        .rtm-card {
-          flex: 1 1 calc(20% - 10px);
-        }
-      }
-
-      /* Für kleinere Bildschirme */
-      @media (max-width: 768px) {
-        .rtm-card {
-          flex: 1 1 100%;
-          min-width: unset;
-          max-width: unset;
-        }
-      }
-
-      /* Container Vollbreite */
-      body {
-        margin: 0;
-        padding: 10px;
-        box-sizing: border-box;
-      }
-
-      .max-einsatz-time, .button-row {
-        width: 100%;
-        box-sizing: border-box;
-        margin-bottom: 15px;
-      }
-
-      .max-einsatz-time {
-        padding: 10px 0;
-      }
-
-      .button-row {
-        padding: 10px 0;
-        min-height: 40px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
-    </style>
+    <script src="../scripts/logic_units.js"></script>
+    <script src="../scripts/categories.js"></script>
+    <script src="../scripts/status_options.js"></script>
+    <script src="../scripts/logic_patient.js"></script>
+    <script src="../scripts/logic_trupp.js"></script>
+    <script src="../scripts/logic_rtm.js"></script>
+    <script src="../scripts/context_menu.js"></script>
+    <script src="../scripts/render_units.js"></script>
+    <script src="../scripts/render_patients.js"></script>
+    <script src="../scripts/render_rtm.js"></script>
   </head>
-  <body>
+  <body class="tracker">
     <script src="../scripts/main.js"></script>
     <script src="../scripts/keyword_modal.js"></script>
     <script src="../scripts/modal.js"></script>
-    <div class="max-einsatz-time">
+    <div class="toolbar">
       <label for="maxEinsatzTime">Maximale Einsatzzeit (Min.)</label>
-      <input
-        type="number"
-        id="maxEinsatzTime"
-        onchange="updateMaxEinsatzTime()"
-      />
+      <input class="form-control form-control-sm" type="number" id="maxEinsatzTime" min="1" onchange="updateMaxMissionMinutes(); renderRTMs()" />
+      <button class="btn btn-sm btn-primary" onclick="openRTMCreationModal()">RTM hinzufügen</button>
     </div>
 
-    <div class="button-row">
-      <button onclick="openRTMCreationModal()">RTM hinzufügen</button>
-    </div>
+    <div id="einsatzContainer"></div>
 
-    <div class="section">
-      <h2>Im Einsatz</h2>
-      <div id="einsatzContainer"></div>
-    </div>
-    <div class="section">
-      <h2>In Pause</h2>
-      <div id="pauseContainer"></div>
-    </div>
-    <div class="section">
-      <h2>Nicht Einsatzbereit</h2>
-      <div id="nichtContainer"></div>
-    </div>
-    <!-- RTM Creation Modal -->
-    <div id="rtmCreationModal" class="modal" style="display:none; z-index:2000">
+    <!-- RTM anlegen und umbenennen -->
+    <div id="rtmCreationModal" class="modal" style="display: none">
       <div class="modal-content">
-        <span class="close" onclick="closeRTMCreationModal()">&times;</span>
+        <button type="button" class="btn-close" aria-label="Schließen" onclick="closeRTMCreationModal()"></button>
         <h2>Neues RTM erstellen</h2>
-        
-        <!-- Präfix-Auswahl -->
-        <div style="margin: 20px 0;">
-          <label for="rtmPrefix">Präfix auswählen:</label>
-          <select id="rtmPrefix" onchange="handlePrefixChange()" style="width: 100%; padding: 8px; margin-top: 5px;">
+
+        <label for="rtmPrefix">
+          Präfix auswählen
+          <select class="form-select" id="rtmPrefix" onchange="handlePrefixChange()">
             <option value="florian">Florian Kiel</option>
             <option value="sama">Sama Kiel</option>
             <option value="johannes">Johannes Kiel</option>
@@ -161,234 +52,92 @@
             <option value="sar">SAR</option>
             <option value="sonstiges">Sonstiges</option>
           </select>
-        </div>
+        </label>
 
-        <!-- Standard RTM Eingabe (3 Felder) -->
-        <div id="rtmStandardInput" class="rtm-input-row" style="display: flex; gap: 10px; align-items: center; margin: 20px 0;">
-          <input 
-            type="number" 
-            id="rtmPart1" 
-            min="0" 
-            max="99" 
+        <!-- Kennung aus drei Nummern -->
+        <div id="rtmStandardInput" class="rtm-number-inputs">
+          <input
+            class="form-control"
+            type="number"
+            id="rtmPart1"
+            min="0"
+            max="99"
             placeholder="00"
-            style="width: 60px; text-align: center; font-size: 16px; padding: 8px;"
+            aria-label="Teil 1 der Kennung"
             onkeypress="return isNumberKey(event)"
             oninput="formatTwoDigit(this)"
             onkeydown="handleRTMTabNavigation(event, 1)"
           />
-          <span style="font-size: 18px; font-weight: bold;">-</span>
-          <input 
-            type="number" 
-            id="rtmPart2" 
-            min="0" 
-            max="99" 
+          <span>-</span>
+          <input
+            class="form-control"
+            type="number"
+            id="rtmPart2"
+            min="0"
+            max="99"
             placeholder="00"
-            style="width: 60px; text-align: center; font-size: 16px; padding: 8px;"
+            aria-label="Teil 2 der Kennung"
             onkeypress="return isNumberKey(event)"
             oninput="formatTwoDigit(this)"
             onkeydown="handleRTMTabNavigation(event, 2)"
           />
-          <span style="font-size: 18px; font-weight: bold;">-</span>
-          <input 
-            type="number" 
-            id="rtmPart3" 
-            min="0" 
-            max="99" 
+          <span>-</span>
+          <input
+            class="form-control"
+            type="number"
+            id="rtmPart3"
+            min="0"
+            max="99"
             placeholder="00"
-            style="width: 60px; text-align: center; font-size: 16px; padding: 8px;"
+            aria-label="Teil 3 der Kennung"
             onkeypress="return isNumberKey(event)"
             oninput="formatTwoDigit(this)"
             onkeydown="handleRTMTabNavigation(event, 3)"
           />
         </div>
 
-        <!-- Spezial RTM Eingabe (1 Feld für Christoph/SAR) -->
-        <div id="rtmSpecialInput" style="display: none; margin: 20px 0;">
-          <input 
-            type="text" 
-            id="rtmSpecialPart" 
-            placeholder="Kennung eingeben..."
-            style="width: 200px; text-align: center; font-size: 16px; padding: 8px;"
-            oninput="updateRTMPreview()"
-            onkeydown="handleSpecialRTMNavigation(event)"
-          />
+        <!-- Freie Kennung für Christoph und SAR -->
+        <div id="rtmSpecialInput" style="display: none">
+          <input class="form-control" type="text" id="rtmSpecialPart" placeholder="Kennung eingeben..." oninput="updateRTMPreview()" />
         </div>
 
-        <!-- Sonstiges RTM Eingabe (1 Feld für freie Benennung) -->
-        <div id="rtmSonstigesInput" style="display: none; margin: 20px 0;">
-          <input 
-            type="text" 
-            id="rtmSonstigesPart" 
-            placeholder="RTM-Name eingeben..."
-            style="width: 300px; text-align: center; font-size: 16px; padding: 8px;"
-            oninput="updateRTMPreview()"
-            onkeydown="handleSonstigesRTMNavigation(event)"
-          />
+        <!-- Freier Name -->
+        <div id="rtmSonstigesInput" style="display: none">
+          <input class="form-control" type="text" id="rtmSonstigesPart" placeholder="RTM-Name eingeben..." oninput="updateRTMPreview()" />
         </div>
 
-        <div class="rtm-preview" style="text-align: center; margin: 15px 0; font-weight: bold; font-size: 18px;" id="rtmPreview">
-          Florian Kiel 00-00-00
-        </div>
-        <div style="text-align: right; margin-top: 20px;">
-          <button onclick="closeRTMCreationModal()">Abbrechen</button>
-          <button class="confirm-btn" onclick="confirmRTMCreation()">RTM erstellen</button>
+        <div class="rtm-preview" id="rtmPreview">Florian Kiel 00-00-00</div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline-secondary" onclick="closeRTMCreationModal()">Abbrechen</button>
+          <button type="button" class="btn btn-primary" onclick="confirmRTMCreation()">RTM erstellen</button>
         </div>
       </div>
     </div>
 
     <script>
-      (function(){
-        // Nimm das im LocalStorage gespeicherte Preset, oder Default
-        const preset = localStorage.getItem('selectedPresetFile') || 'holstein.js';
-        const s = document.createElement('script');
-        s.src = `../presets/${preset}`;
-        document.head.appendChild(s);
-      })();
+      // Preset mit den Einsatzorten laden
+      const presetScript = document.createElement("script");
+      presetScript.src = `../presets/${localStorage.getItem("selectedPresetFile") || "holstein.js"}`;
+      document.head.appendChild(presetScript);
 
-      // === Initialize variables ===
-      let nextPatientNumber = parseInt(localStorage.getItem("nextPatientNumber"), 10) || 1;
-      let nextMaxEinsatzTime = parseInt(localStorage.getItem("nextMaxEinsatzTime"), 10) || 45;
-      
-      // Set max time input value when DOM is ready
-      document.addEventListener("DOMContentLoaded", () => {
-        const maxEinsatzTimeInput = document.getElementById("maxEinsatzTime");
-        if (maxEinsatzTimeInput) {
-          maxEinsatzTimeInput.value = nextMaxEinsatzTime;
-        }
-
-        // Initial render and start intervals
+      /**
+       * Lädt den gespeicherten Stand und zeichnet die Tabelle neu.
+       * @returns {void}
+       */
+      function refreshRTMs() {
+        rtms = readList("rtms");
+        loadMaxMissionMinutes();
         renderRTMs();
-        setInterval(renderRTMs, 30000);
+      }
 
-        // Update time counters every 10 seconds
-        setInterval(() => {
-          const now = Date.now();
-          const prev = JSON.stringify(rtms);
-
-          const pauseStatuses = [2, 1, 61];
-          const einsatzStatuses = [11, 3, 12, 0, 4, 7, 8];
-
-          rtms.forEach((rtm) => {
-            if (pauseStatuses.includes(rtm.status)) {
-              if (rtm.currentPauseStart) {
-                const diff = now - rtm.currentPauseStart;
-                rtm.pausenzeit = (rtm.pausenzeit || 0) + diff;
-                rtm.totalPauseTime = (rtm.totalPauseTime || 0) + diff;
-                rtm.currentPauseStart = now;
-              }
-            } else if (einsatzStatuses.includes(rtm.status)) {
-              if (rtm.currentEinsatzStart) {
-                const diff = now - rtm.currentEinsatzStart;
-                rtm.einsatzzeit = (rtm.einsatzzeit || 0) + diff;
-                rtm.currentEinsatzStart = now;
-              }
-            }
-          });
-
-          if (JSON.stringify(rtms) !== prev) {
-            saveRTMs();
-            renderRTMs();
-          }
-        }, 10000);
+      window.addEventListener("storage", (event) => {
+        const keys = ["rtms", "patients", "trupps", "nextMaxEinsatzTime"];
+        if (event.key === null || keys.includes(event.key)) refreshRTMs();
       });
 
-      function updateMaxEinsatzTime() {
-        nextMaxEinsatzTime = parseInt(document.getElementById("maxEinsatzTime").value, 10) || 45;
-        localStorage.setItem("nextMaxEinsatzTime", nextMaxEinsatzTime);
-        renderRTMs();
-      }
-
-      // storage-Event
-      window.addEventListener("storage", (e) => {
-        if (e.key === "nextPatientNumber") {
-          nextPatientNumber = parseInt(e.newValue, 10) || 1;
-        }
-        if (e.key === "nextMaxEinsatzTime") {
-          nextMaxEinsatzTime = parseInt(e.newValue, 10) || 45;
-          renderRTMs();
-        }
-        if (e.key === "rtms") {
-          const latest = JSON.parse(e.newValue || "[]");
-          handleRemoteStatusChanges(rtms, latest);
-          rtms = latest;
-          renderRTMs();
-        }
-        // Auch bei Patient-Änderungen RTMs neu rendern (für Patient-Info Updates)
-        if (e.key === "patients") {
-          renderRTMs();
-        }
-      });
-
-      // Add disposition update listener for RTM tracker
-      if (!window.rtmDispositionUpdateListener) {
-        window.rtmDispositionUpdateListener = function() {
-          console.log('Disposition update received in RTM tracker');
-          renderRTMs();
-        };
-        
-        window.addEventListener('dispositionUpdate', window.rtmDispositionUpdateListener);
-      }
-
-      // Function to trigger disposition updates when RTMs are assigned
-      function triggerDispositionUpdateAfterRTMChange() {
-        if (typeof triggerDispositionUpdate === 'function') {
-          // Small delay to ensure localStorage is updated first
-          setTimeout(() => {
-            triggerDispositionUpdate();
-          }, 50);
-        }
-      }
-
-      // Override the RTM assignment function to trigger disposition updates
-      const originalAssignRTM = window.assignRTMToPatient;
-      if (originalAssignRTM) {
-        window.assignRTMToPatient = function(rtmName, patientId) {
-          const result = originalAssignRTM(rtmName, patientId);
-          triggerDispositionUpdateAfterRTMChange();
-          return result;
-        };
-      }
-
-      // === Event Listeners ===
-      
-      // Polling-Fallback alle 2s für Patient-Nummer
-      setInterval(() => {
-        const v = parseInt(localStorage.getItem("nextPatientNumber"), 10) || 1;
-        if (v !== nextPatientNumber) {
-          nextPatientNumber = v;
-        }
-      }, 2000);
-
-      // Polling-Fallback alle 5s für RTM-Daten
-      setInterval(() => {
-        const latest = JSON.parse(localStorage.getItem("rtms") || "[]");
-        if (JSON.stringify(latest) !== JSON.stringify(rtms)) {
-          handleRemoteStatusChanges(rtms, latest);
-          rtms = latest;
-          renderRTMs();
-        }
-      }, 5000);
-
-      // Zusätzlicher Polling für Patient-Daten (für Patient-Info in RTM-Karten)
-      setInterval(() => {
-        renderRTMs();
-      }, 10000);
-
-      // Helper für Statuswechsel
-      function handleRemoteStatusChanges(oldList, newList) {
-        newList.forEach((tNew) => {
-          const tOld = oldList.find((t) => t.name === tNew.name);
-          if (tOld && tOld.status !== tNew.status) {
-            if ([11, 3, 12].includes(tNew.status)) {
-              tNew.currentEinsatzStart = Date.now();
-              tNew.einsatzStartOrt = tNew.currentOrt;
-              tNew.currentPauseStart = null;
-            } else if ([2, 1, 61].includes(tNew.status)) {
-              tNew.currentPauseStart = Date.now();
-            }
-          }
-        });
-      }
+      refreshRTMs();
+      setInterval(refreshRTMs, 10000); // Laufende Zeiten aktualisieren
+      startAssignmentReconciliation(800);
     </script>
   </body>
 </html>
