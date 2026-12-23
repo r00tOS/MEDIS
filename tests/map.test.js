@@ -62,8 +62,8 @@ global.symbolLibrary = {
   }
 };
 
-// Mock einsatzorte
-global.einsatzorte = ["Hauptbühne", "Eingang West", "Sanitätszelt"];
+// Mock missionLocations
+global.missionLocations = ["Hauptbühne", "Eingang West", "Sanitätszelt"];
 
 // Mock functions that map.js might need
 global.isPersonMarkerByIcon = jest.fn(() => true);
