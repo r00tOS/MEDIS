@@ -53,7 +53,7 @@
 
 /* Die Patiententabelle füllt den Rest des Fensters und scrollt unter ihrer Kopfzeile */
 .dashboard {
-  grid-template-rows: repeat(2, max-content) minmax(20rem, 1fr);
+  grid-template-rows: repeat(3, max-content) minmax(20rem, 1fr);
   height: 100vh;
 }
 
@@ -78,6 +78,66 @@
 .dispatch-running {
   color: var(--bs-danger-text-emphasis);
   font-weight: 700;
+}
+
+/* ---------- Wetter ---------- */
+
+.weather-now,
+.weather-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.weather-location {
+  margin-bottom: 0.5rem;
+}
+
+.weather-location .form-control {
+  width: 220px;
+}
+
+.weather-icon {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.weather-hours {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.weather-hour {
+  display: grid;
+  justify-items: center;
+  padding: 0.5rem;
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-tertiary-bg);
+}
+
+.weather-warnings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+#weather .alert {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+}
+
+.weather-footer {
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+}
+
+.weather-footer .btn {
+  font-size: inherit;
+  vertical-align: baseline;
 }
 
 /* ---------- Zeitstrahl ---------- */

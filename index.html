@@ -75,7 +75,7 @@
       </div>
       <div class="tab-content" id="analyticsTab">
         <!-- Der Stern ist für file:// nötig, dort hat jede Seite einen eigenen Ursprung -->
-        <iframe src="sites/analytics.html" title="Analytics"></iframe>
+        <iframe src="sites/analytics.html" title="Analytics" allow="geolocation *"></iframe>
       </div>
     </main>
 
@@ -187,7 +187,7 @@
        */
       function clearAllData() {
         if (!confirm("Soll wirklich ALLES gelöscht werden?")) return;
-        ["patients", "trupps", "rtms", "nextPatientNumber", "u18Trupps", "mapMarkers"].forEach(
+        ["patients", "trupps", "rtms", "nextPatientNumber", "u18Trupps", "mapMarkers", "weather"].forEach(
           (key) => localStorage.removeItem(key)
         );
         localStorage.setItem("nextMaxEinsatzTime", 45);
