@@ -13,12 +13,14 @@ describe('MEDIS Hauptinterface (unit tests)', () => {
     window.scrollTo = jest.fn();
 
     // ────────────────────────────────────────
-    // 1) location komplett durch Mock ersetzen
+    // 1) location.reload() kann in jsdom nicht mehr gemockt werden
+    //    (nicht konfigurierbar) und ist dort ohnehin ein No-Op mit
+    //    "Not implemented"-Meldung, die hier stummgeschaltet wird.
     // ────────────────────────────────────────
-    delete window.location;
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: { reload: jest.fn() }
+    const originalError = console.error;
+    jest.spyOn(console, 'error').mockImplementation((...args) => {
+      if (/Not implemented: navigation/.test(String(args[0]))) return;
+      originalError(...args);
     });
 
     // ────────────────────────────────────────
@@ -64,17 +66,7 @@ describe('MEDIS Hauptinterface (unit tests)', () => {
     }
 
     // ────────────────────────────────────────
-    // 5) Iframe-reloads stubben
-    // ────────────────────────────────────────
-    document.querySelectorAll('iframe').forEach((iframe) => {
-      Object.defineProperty(iframe.contentWindow, 'location', {
-        configurable: true,
-        value: { reload: jest.fn() }
-      });
-    });
-
-    // ────────────────────────────────────────
-    // 6) DOMContentLoaded auslösen
+    // 5) DOMContentLoaded auslösen
     // ────────────────────────────────────────
     document.dispatchEvent(new Event('DOMContentLoaded'));
   });
