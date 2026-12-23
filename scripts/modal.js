@@ -25,13 +25,14 @@ document.body.insertAdjacentHTML("beforeend", `
 let pendingPatrolUnit = null;
 
 /**
- * Öffnet die Auswahl des Einsatzorts.
+ * Öffnet die Auswahl des Einsatzorts. Eine Einheit, die noch nicht auf Streife
+ * ist, wechselt erst mit der Bestätigung in Status 11.
  * @param {string} type - "trupp" oder "rtm".
- * @param {Object} unit - Trupp oder RTM auf Streife.
+ * @param {Object} unit - Trupp oder RTM.
  * @returns {void}
  */
 function openLocationModal(type, unit) {
-  pendingPatrolUnit = { type, id: unit.id, name: unit.name };
+  pendingPatrolUnit = { type, id: unit.id, name: unit.name, start: unit.status !== 11 };
   const input = document.getElementById("customEinsatzort");
   const list = document.getElementById("presetList");
   list.innerHTML = "";
@@ -61,14 +62,19 @@ function closeLocationModal() {
 }
 
 /**
- * Speichert den gewählten Einsatzort.
+ * Speichert den gewählten Einsatzort und schickt die Einheit damit auf Streife.
  * @returns {void}
  */
 function confirmLocation() {
   const location = document.getElementById("customEinsatzort").value.trim();
-  if (!location || !pendingPatrolUnit) return;
-  if (!setPatrolLocation(pendingPatrolUnit.type, pendingPatrolUnit, location)) {
-    alert(`${pendingPatrolUnit.name} ist nicht mehr auf Streife, der Einsatzort wurde nicht gespeichert.`);
+  if (!pendingPatrolUnit) return;
+  if (!location) {
+    alert("Bitte einen Einsatzort auswählen oder eingeben.");
+    return;
+  }
+  const { type, name, start } = pendingPatrolUnit;
+  if (!setPatrolLocation(type, pendingPatrolUnit, location, { start })) {
+    alert(`${name} ist inzwischen anderweitig eingesetzt, der Einsatzort wurde nicht gespeichert.`);
   }
   closeLocationModal();
 }

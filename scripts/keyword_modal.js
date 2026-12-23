@@ -281,11 +281,26 @@ function readEditFields() {
 }
 
 /**
+ * Prüft das Eingabefeld für das Alter. Ein leeres Feld ist erlaubt.
+ * @returns {boolean} true, wenn das Feld leer ist oder eine ganze Zahl von 0 bis 130 enthält.
+ */
+function isAgeValid() {
+  const input = document.getElementById("editAge");
+  if (input.validity.badInput) return false; // Der Browser meldet hier einen leeren Wert
+  const age = input.value.trim();
+  return age === "" || (/^\d+$/.test(age) && Number(age) <= 130);
+}
+
+/**
  * Ermittelt die Änderungen gegenüber dem Stand beim Öffnen. Felder, die niemand
  * angefasst hat, fehlen darin, damit sie keine neueren Werte überschreiben.
- * @returns {Object|null} Neue Werte des Patienten oder null, wenn eine Angabe fehlt.
+ * @returns {Object|null} Neue Werte des Patienten oder null, wenn eine Angabe fehlt oder ungültig ist.
  */
 function readEditModal() {
+  if (!isAgeValid()) {
+    alert("Bitte das Alter als ganze Zahl von 0 bis 130 eingeben.");
+    return null;
+  }
   const changes = Object.fromEntries(
     Object.entries(readEditFields()).filter(([field, value]) => value !== initialEditFields[field])
   );

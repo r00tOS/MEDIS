@@ -21,8 +21,11 @@ function updateTrupp(index, status) {
     openPatientAssignmentModal("trupp", trupp);
     return; // Der Status wechselt erst mit der Zuordnung
   }
+  if (newStatus === 11) {
+    openLocationModal("trupp", trupp);
+    return; // Der Status wechselt erst mit dem Einsatzort
+  }
   changeUnitStatus("trupp", trupp, newStatus);
-  if (newStatus === 11) openLocationModal("trupp", trupp);
 }
 
 /**

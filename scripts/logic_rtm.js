@@ -134,7 +134,7 @@ function handlePrefixChange() {
 /**
  * Setzt den Namen des RTMs aus den Eingabefeldern zusammen.
  * @param {string} [placeholder] - Text für eine fehlende freie Kennung.
- * @returns {string} Name des RTMs oder leerer Text, wenn die Kennung fehlt.
+ * @returns {string} Name des RTMs oder leerer Text, wenn die Kennung fehlt oder unvollständig ist.
  */
 function buildRTMName(placeholder = "") {
   const mode = getRTMInputMode();
@@ -146,8 +146,9 @@ function buildRTMName(placeholder = "") {
     const part = document.getElementById("rtmSpecialPart").value.trim() || placeholder;
     return part && `${prefix} ${part}`;
   }
-  const parts = [1, 2, 3].map((i) => document.getElementById(`rtmPart${i}`).value.padStart(2, "0"));
-  return `${prefix} ${parts.join("-")}`;
+  const parts = [1, 2, 3].map((i) => document.getElementById(`rtmPart${i}`).value);
+  if (!placeholder && parts.includes("")) return "";
+  return `${prefix} ${parts.map((part) => part.padStart(2, "0")).join("-")}`;
 }
 
 /**
@@ -181,7 +182,7 @@ function confirmRTMCreation() {
   const editedRTM = editedRtmId && rtms.find((rtm) => rtm.id === editedRtmId);
 
   if (!name) {
-    alert("Bitte Kennung eingeben");
+    alert("Bitte die Kennung vollständig eingeben");
     return;
   }
   // Namen sind eindeutig, beim Umbenennen darf der eigene Name bleiben
@@ -231,8 +232,11 @@ function updateRTM(index, status) {
     openPatientAssignmentModal("rtm", rtm);
     return; // Der Status wechselt erst mit der Zuordnung
   }
+  if (newStatus === 11) {
+    openLocationModal("rtm", rtm);
+    return; // Der Status wechselt erst mit dem Einsatzort
+  }
   changeUnitStatus("rtm", rtm, newStatus);
-  if (newStatus === 11) openLocationModal("rtm", rtm);
 }
 
 /**

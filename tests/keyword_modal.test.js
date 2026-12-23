@@ -109,3 +109,18 @@ describe('onSearchInput', () => {
     expect(document.querySelector('.selected')).toBeNull();
   });
 });
+
+describe('Alter', () => {
+  test.each([
+    ['', true],
+    ['0', true],
+    ['130', true],
+    ['-5', false],
+    ['131', false],
+    ['4.5', false],
+  ])('"%s" ist gültig: %s', (age, isValid) => {
+    document.body.innerHTML = '<input type="number" id="editAge" />';
+    document.getElementById('editAge').value = age;
+    expect(isAgeValid()).toBe(isValid);
+  });
+});

@@ -204,6 +204,18 @@ describe('Zuordnung von Einheiten und Patienten', () => {
       });
     });
 
+    test('eine Einheit geht mit dem Einsatzort auf Streife', () => {
+      expect(setPatrolLocation('trupp', alpha, 'Block A')).toBe(false);
+      expect(setPatrolLocation('trupp', alpha, 'Block A', { start: true })).toBe(true);
+      expect(trupp()).toMatchObject({ status: 11, currentLocation: 'Block A', currentLocationStart: START });
+    });
+
+    test('ein Trupp am Patienten geht nicht auf Streife', () => {
+      assignUnitToPatient('trupp', alpha, 1);
+      expect(setPatrolLocation('trupp', alpha, 'Block A', { start: true })).toBe(false);
+      expect(trupp().status).toBe(3);
+    });
+
     test('ein inzwischen zugewiesener Trupp erhält keinen Einsatzort', () => {
       changeUnitStatus('trupp', alpha, 11);
       assignUnitToPatient('trupp', alpha, 1);

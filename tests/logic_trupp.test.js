@@ -62,12 +62,18 @@ describe('updateTrupp', () => {
 
   test('wechsel in Einsatz-Status setzt missionTime=0 und currentMissionStart', () => {
     jest.spyOn(Date, 'now').mockReturnValue(2000);
-    // Status-Code 11 = Streife (Einsatz)
-    updateTrupp(0, 11);
+    // Status-Code 12 = Sonderfunktion (Einsatz)
+    updateTrupp(0, 12);
     const updatedTrupps = JSON.parse(localStorage.getItem("trupps"));
     const t = updatedTrupps[0];
     expect(t.missionTime).toBe(0);
     expect(t.currentMissionStart).toBe(2000);
+  });
+
+  test('Streife ändert den Status erst mit dem gewählten Einsatzort', () => {
+    updateTrupp(0, 11);
+    expect(openLocationModal).toHaveBeenCalledWith('trupp', expect.objectContaining({ name: 'T1' }));
+    expect(JSON.parse(localStorage.getItem('trupps'))[0].status).toBe(6);
   });
 
   test('wechsel weg von Patient fügt patientHistory-Entry hinzu und löst die Zuordnung', () => {

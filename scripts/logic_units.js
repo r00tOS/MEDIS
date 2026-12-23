@@ -551,21 +551,24 @@ function changeUnitStatus(type, reference, status) {
 }
 
 /**
- * Setzt den Einsatzort einer Einheit auf Streife.
+ * Setzt den Einsatzort einer Einheit auf Streife oder schickt sie auf Streife.
  * @param {string} type - "trupp" oder "rtm".
  * @param {{id?: string, name: string}} reference - Einheit.
  * @param {string} location - Einsatzort.
- * @returns {boolean} false, wenn die Einheit nicht mehr auf Streife ist.
+ * @param {Object} [options] - Optionen.
+ * @param {boolean} [options.start] - true, um die Einheit zugleich in Status 11 zu versetzen.
+ * @returns {boolean} false, wenn die Einheit inzwischen anderweitig eingesetzt ist.
  */
-function setPatrolLocation(type, reference, location) {
+function setPatrolLocation(type, reference, location, { start = false } = {}) {
   const { storageKey } = UNIT_TYPES[type];
   const units = readList(storageKey);
   const unit = findUnit(units, reference);
   // Die Einheit kann inzwischen einem Patienten zugeordnet worden sein
-  if (!unit || unit.status !== 11) return false;
-  if (unit.currentLocation === location) return true;
+  if (!unit || (start ? isOnPatientMission(unit) : unit.status !== 11)) return false;
 
   const now = Date.now();
+  if (start) setUnitStatus(unit, 11, now);
+  if (unit.currentLocation === location) return true;
   finishPatrol(unit, now);
   unit.currentLocation = location;
   unit.currentLocationStart = now;
