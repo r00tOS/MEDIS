@@ -218,6 +218,25 @@ function addMarker(data) {
 }
 
 /**
+ * Liest ein auf die Karte gezogenes Symbol. Auch andere Seiten und Programme
+ * können Daten ablegen, deshalb gelten nur Symbole aus dem eigenen Bestand.
+ * @param {string} json - Abgelegte Daten.
+ * @returns {MapSymbol|null} Symbol oder null bei fremden Daten.
+ */
+function parseDroppedSymbol(json) {
+  try {
+    const { name, url, descVisible } = JSON.parse(json);
+    const isKnown = Object.values(symbolLibrary)
+      .flatMap(Object.values)
+      .flat()
+      .some((symbol) => symbol.url === url);
+    return isKnown ? { name: String(name), url, descVisible: descVisible === true } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Setzt ein Symbol als neuen Marker auf die Karte und speichert ihn.
  * @param {MapSymbol} symbol - Symbol.
  * @param {{lat: number, lng: number}} position - Position auf der Karte.
@@ -364,6 +383,6 @@ map.on("contextmenu", showMapMenu);
 map.getContainer().addEventListener("dragover", (event) => event.preventDefault());
 map.getContainer().addEventListener("drop", (event) => {
   event.preventDefault();
-  const symbol = event.dataTransfer.getData("application/json");
-  if (symbol) createMarker(JSON.parse(symbol), map.mouseEventToLatLng(event));
+  const symbol = parseDroppedSymbol(event.dataTransfer.getData("application/json"));
+  if (symbol) createMarker(symbol, map.mouseEventToLatLng(event));
 });

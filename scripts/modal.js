@@ -10,13 +10,13 @@
 document.body.insertAdjacentHTML("beforeend", `
 <div id="einsatzortModal" class="modal" style="display:none">
   <div class="modal-content">
-    <button type="button" class="btn-close" aria-label="Schließen" onclick="closeLocationModal()"></button>
+    <button type="button" class="btn-close" aria-label="Schließen" data-action="closeLocationModal"></button>
     <h2>Einsatzgebiet wählen</h2>
     <ul id="presetList" class="list"></ul>
     <input class="form-control" type="text" id="customEinsatzort" placeholder="Eigenen Ort eingeben…" />
     <div class="modal-actions">
-      <button type="button" class="btn btn-outline-secondary" onclick="closeLocationModal()">Abbrechen</button>
-      <button class="btn btn-primary" id="confirmEinsatzort" onclick="confirmLocation()">OK</button>
+      <button type="button" class="btn btn-outline-secondary" data-action="closeLocationModal">Abbrechen</button>
+      <button class="btn btn-primary" id="confirmEinsatzort" data-action="confirmLocation">OK</button>
     </div>
   </div>
 </div>`);
@@ -86,9 +86,9 @@ function confirmLocation() {
 document.body.insertAdjacentHTML("beforeend", `
 <div id="dischargeModal" class="modal" style="display:none">
   <div class="modal-content">
-    <button type="button" class="btn-close" aria-label="Schließen" onclick="closeDischargeModal()"></button>
+    <button type="button" class="btn-close" aria-label="Schließen" data-action="closeDischargeModal"></button>
     <h2>Patient entlassen</h2>
-    <form id="dischargeForm" onsubmit="confirmDischarge(); return false;">
+    <form id="dischargeForm">
       <label><input class="form-check-input" type="radio" name="dischargeType" value="in veranstaltung entlassen" checked> in Veranstaltung entlassen</label>
       <label><input class="form-check-input" type="radio" name="dischargeType" value="begibt sich eigenständig nach hause"> begibt sich eigenständig nach Hause</label>
       <label><input class="form-check-input" type="radio" name="dischargeType" value="begibt sich eigenständig in krankenhaus"> begibt sich eigenständig ins Krankenhaus</label>
@@ -97,7 +97,7 @@ document.body.insertAdjacentHTML("beforeend", `
       <label><input class="form-check-input" type="radio" name="dischargeType" value="sonstige"> sonstige:</label>
       <input class="form-control" type="text" id="dischargeOther" placeholder="Bitte Text eingeben…">
       <div class="modal-actions">
-        <button type="button" class="btn btn-outline-secondary" onclick="closeDischargeModal()">Abbrechen</button>
+        <button type="button" class="btn btn-outline-secondary" data-action="closeDischargeModal">Abbrechen</button>
         <button type="submit" class="btn btn-primary">OK</button>
       </div>
     </form>
@@ -105,16 +105,16 @@ document.body.insertAdjacentHTML("beforeend", `
 </div>
 <div id="transportModal" class="modal" style="display:none">
   <div class="modal-content">
-    <button type="button" class="btn-close" aria-label="Schließen" onclick="closeTransportModal()"></button>
+    <button type="button" class="btn-close" aria-label="Schließen" data-action="closeTransportModal"></button>
     <h2>Patient transportieren</h2>
-    <form id="transportForm" onsubmit="confirmTransport(); return false;">
+    <form id="transportForm">
       <label><input class="form-check-input" type="radio" name="transportType" value="uksh kiel" checked> UKSH Kiel</label>
       <label><input class="form-check-input" type="radio" name="transportType" value="städtisches krankenhaus kiel"> Städtisches Krankenhaus Kiel</label>
       <label><input class="form-check-input" type="radio" name="transportType" value="lubinus klinik"> Lubinus Klinik</label>
       <label><input class="form-check-input" type="radio" name="transportType" value="sonstige"> sonstige:</label>
       <input class="form-control" type="text" id="transportOther" placeholder="Bitte Text eingeben…">
       <div class="modal-actions">
-        <button type="button" class="btn btn-outline-secondary" onclick="closeTransportModal()">Abbrechen</button>
+        <button type="button" class="btn btn-outline-secondary" data-action="closeTransportModal">Abbrechen</button>
         <button type="submit" class="btn btn-primary">OK</button>
       </div>
     </form>
@@ -220,7 +220,7 @@ function confirmTransport() {
 document.body.insertAdjacentHTML("beforeend", `
 <div id="patientAssignmentModal" class="modal" style="display:none">
   <div class="modal-content">
-    <button type="button" class="btn-close" aria-label="Schließen" onclick="closePatientAssignmentModal()"></button>
+    <button type="button" class="btn-close" aria-label="Schließen" data-action="closePatientAssignmentModal"></button>
     <h2>Patient-Zuordnung</h2>
     <p id="patientAssignmentText"></p>
     <label><input class="form-check-input" type="radio" name="assignmentType" value="new" checked> Neuen Patienten erstellen</label>
@@ -230,8 +230,8 @@ document.body.insertAdjacentHTML("beforeend", `
       <div id="existingPatientList" class="checkbox-list"></div>
     </div>
     <div class="modal-actions">
-      <button type="button" class="btn btn-outline-secondary" onclick="closePatientAssignmentModal()">Abbrechen</button>
-      <button class="btn btn-primary" onclick="confirmPatientAssignment()">Bestätigen</button>
+      <button type="button" class="btn btn-outline-secondary" data-action="closePatientAssignmentModal">Abbrechen</button>
+      <button class="btn btn-primary" data-action="confirmPatientAssignment">Bestätigen</button>
     </div>
   </div>
 </div>`);
@@ -371,7 +371,7 @@ function confirmPatientAssignment() {
 document.body.insertAdjacentHTML("beforeend", `
 <div id="rtmModal" class="modal" style="display:none">
   <div class="modal-content">
-    <button type="button" class="btn-close" aria-label="Schließen" onclick="closeRtmModal()"></button>
+    <button type="button" class="btn-close" aria-label="Schließen" data-action="closeRtmModal"></button>
     <h2>RTM disponieren</h2>
     <label><input class="form-check-input" type="radio" name="rtmType" value="internal" checked> Sanitätsdienst-RTM</label>
     <label><input class="form-check-input" type="radio" name="rtmType" value="external"> Externes RTM</label>
@@ -391,8 +391,8 @@ document.body.insertAdjacentHTML("beforeend", `
       </div>
     </div>
     <div class="modal-actions">
-      <button type="button" class="btn btn-outline-secondary" onclick="closeRtmModal()">Abbrechen</button>
-      <button class="btn btn-primary" onclick="confirmRtmAssignment()">Bestätigen</button>
+      <button type="button" class="btn btn-outline-secondary" data-action="closeRtmModal">Abbrechen</button>
+      <button class="btn btn-primary" data-action="confirmRtmAssignment">Bestätigen</button>
     </div>
   </div>
 </div>`);
@@ -519,13 +519,13 @@ function openTruppAssignmentModal(patientId) {
   document.body.insertAdjacentHTML("beforeend", `
     <div id="truppAssignmentModal" class="modal" style="display: flex">
       <div class="modal-content">
-        <button type="button" class="btn-close" aria-label="Schließen" onclick="closeTruppAssignmentModal()"></button>
+        <button type="button" class="btn-close" aria-label="Schließen" data-action="closeTruppAssignmentModal"></button>
         <h2>Trupp disponieren</h2>
         <label for="truppSelect">Trupp für Patient ${escapeHtml(patientId)}:</label>
         <select class="form-select" id="truppSelect">${renderTruppOptions(readList("trupps"), patientId)}</select>
         <div class="modal-actions">
-          <button type="button" class="btn btn-outline-secondary" onclick="closeTruppAssignmentModal()">Abbrechen</button>
-          <button class="btn btn-primary" onclick="confirmTruppAssignment(${Number(patientId)})">Bestätigen</button>
+          <button type="button" class="btn btn-outline-secondary" data-action="closeTruppAssignmentModal">Abbrechen</button>
+          <button class="btn btn-primary" data-action="confirmTruppAssignment" data-patient-id="${Number(patientId)}">Bestätigen</button>
         </div>
       </div>
     </div>`);
@@ -567,3 +567,30 @@ function assignSelectedTrupp(selectId, patientId) {
   if (typeof loadPatients === "function") loadPatients(patientId);
   return true;
 }
+
+// ---------------------------------------------------------------------------
+// Schaltflächen
+// ---------------------------------------------------------------------------
+
+registerClickActions({
+  closeLocationModal,
+  confirmLocation,
+  closeDischargeModal,
+  closeTransportModal,
+  closePatientAssignmentModal,
+  confirmPatientAssignment,
+  closeRtmModal,
+  confirmRtmAssignment,
+  closeTruppAssignmentModal,
+  confirmTruppAssignment: ({ dataset }) => confirmTruppAssignment(Number(dataset.patientId)),
+});
+
+[
+  ["dischargeForm", confirmDischarge],
+  ["transportForm", confirmTransport],
+].forEach(([id, confirmForm]) => {
+  document.getElementById(id).addEventListener("submit", (event) => {
+    event.preventDefault();
+    confirmForm();
+  });
+});

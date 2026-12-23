@@ -2,6 +2,7 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Patienten-Tracking</title>
     <link rel="stylesheet" href="../styles/vendor/bootstrap.min.css" />
@@ -33,27 +34,6 @@
 
     <div id="activePatients" class="table-responsive"></div>
 
-    <script>
-      document.getElementById("btnNewPatient").addEventListener("click", () => {
-        const id = newPatient();
-        loadPatients(id);
-        openEditModal(id);
-      });
-
-      const showDismissedCheckbox = document.getElementById("showDismissedCheckbox");
-      showDismissedCheckbox.checked = localStorage.getItem("showDismissedPatients") !== "false";
-      showDismissedCheckbox.addEventListener("change", () => {
-        localStorage.setItem("showDismissedPatients", showDismissedCheckbox.checked);
-        loadPatients();
-      });
-
-      window.addEventListener("storage", (event) => {
-        const keys = ["patients", "trupps", "rtms", "showDismissedPatients"];
-        if (event.key === null || keys.includes(event.key)) loadPatients();
-      });
-
-      loadPatients();
-      startAssignmentReconciliation(1200);
-    </script>
+    <script src="../scripts/page_patients.js"></script>
   </body>
 </html>

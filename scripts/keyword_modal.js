@@ -16,6 +16,8 @@ const alarmConfig = window.alarmConfig.categories;
 let editPatientId = null;
 /** Fenster des Trackers, für den die Hauptseite den Dialog zeigt. null beim Dialog der eigenen Seite. */
 let editRequester = null;
+/** ID des Patienten, dessen Bearbeitung dieser Tracker bei der Hauptseite angefragt hat. */
+let requestedPatientId = null;
 /** Empfänger von Nachrichten. Mit file:// gibt es keinen Ursprung, der sich einschränken lässt. */
 const MESSAGE_ORIGIN = location.protocol === "file:" ? "*" : location.origin;
 /** Werte der Eingabefelder beim Öffnen. Gespeichert wird nur, was davon abweicht. */
@@ -30,7 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.body.insertAdjacentHTML("beforeend", `
 <div id="keywordModal" class="modal" style="display:none">
   <div class="modal-content">
-    <button type="button" class="btn-close" aria-label="Schließen" onclick="closeEditModal()"></button>
+    <button type="button" class="btn-close" aria-label="Schließen" data-action="closeEditModal"></button>
     <h2 id="editModalTitle">Patient</h2>
 
     <div class="batch-edit-fields">
@@ -52,8 +54,9 @@ document.addEventListener("DOMContentLoaded", () => {
         <input class="form-control" type="text" id="editRemarks" />
       </label>
     </div>
+    <small class="privacy-hint">Bitte keine Namen oder andere Angaben eintragen, die den Patienten erkennbar machen.</small>
 
-    <input class="form-control" type="text" id="searchInput" placeholder="Stichwort suchen…" oninput="onSearchInput()" />
+    <input class="form-control" type="text" id="searchInput" placeholder="Stichwort suchen…" />
     <div class="picker-lists">
       <div id="categoryList" class="list"></div>
       <div id="keywordList" class="list"></div>
@@ -64,11 +67,14 @@ document.addEventListener("DOMContentLoaded", () => {
     </label>
 
     <div class="modal-actions">
-      <button type="button" class="btn btn-outline-secondary" onclick="closeEditModal()">Abbrechen</button>
-      <button type="button" class="btn btn-primary" onclick="confirmEdit()">Bestätigen</button>
+      <button type="button" class="btn btn-outline-secondary" data-action="closeEditModal">Abbrechen</button>
+      <button type="button" class="btn btn-primary" data-action="confirmEdit">Bestätigen</button>
     </div>
   </div>
 </div>`);
+
+  registerClickActions({ closeEditModal, confirmEdit });
+  document.getElementById("searchInput").addEventListener("input", onSearchInput);
 
   // Kürzel M/W/D, solange der Fokus auf dem Geschlecht liegt
   document.getElementById("editGenderFields").addEventListener("keydown", (event) => {
@@ -213,20 +219,38 @@ function renderKeywordList() {
 function openEditModal(patientId) {
   const patient = readList("patients").find((p) => isSameId(p.id, patientId));
   if (!patient) return;
-  if (window.parent === window) showEditModal(patient);
-  else window.parent.postMessage({ type: "openPatientEditor", patient }, MESSAGE_ORIGIN);
+  if (window.parent === window) {
+    showEditModal(patient);
+    return;
+  }
+  requestedPatientId = patient.id;
+  window.parent.postMessage({ type: "openPatientEditor", patient }, MESSAGE_ORIGIN);
 }
 
-window.addEventListener("message", ({ data, source }) => {
-  const isFromTracker = [...document.querySelectorAll("iframe")].some((f) => f.contentWindow === source);
-  if (data?.type === "openPatientEditor" && isFromTracker) {
+/**
+ * Verarbeitet Nachrichten zwischen Hauptseite und Trackern. Fremde Fenster können
+ * ebenfalls Nachrichten senden, deshalb zählen Ursprung und Absender. Ein Tracker
+ * übernimmt außerdem nur Änderungen an dem Patienten, den er selbst angefragt hat.
+ * @param {MessageEvent} event - Nachricht.
+ * @returns {void}
+ */
+function handleEditorMessage({ data, source, origin }) {
+  if (MESSAGE_ORIGIN !== "*" && origin !== MESSAGE_ORIGIN) return;
+
+  if (data?.type === "openPatientEditor" && Number.isInteger(data.patient?.id)) {
+    const isFromTracker = [...document.querySelectorAll("iframe")].some((f) => f.contentWindow === source);
+    if (!isFromTracker) return;
     showEditModal(data.patient);
     editRequester = source;
   }
-  if (data?.type === "patientEdited" && source === window.parent) {
+  if (data?.type === "patientEdited" && source === window.parent && source !== window) {
+    if (requestedPatientId === null || data.patientId !== requestedPatientId) return;
+    requestedPatientId = null;
     savePatientEdit(data.patientId, data.changes);
   }
-});
+}
+
+window.addEventListener("message", handleEditorMessage);
 
 /**
  * Füllt den Dialog mit den Daten eines Patienten und zeigt ihn an.

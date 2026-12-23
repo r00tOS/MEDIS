@@ -2,6 +2,7 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Truppüberwachung</title>
     <link rel="stylesheet" href="../styles/vendor/bootstrap.min.css" />
@@ -26,47 +27,20 @@
     <script src="../scripts/modal.js"></script>
     <div class="toolbar">
       <label for="maxEinsatzTime">Maximale Einsatzzeit (Min.)</label>
-      <input class="form-control form-control-sm" type="number" id="maxEinsatzTime" min="1" onchange="updateMaxMissionMinutes(); renderTrupps()" />
+      <input class="form-control form-control-sm" type="number" id="maxEinsatzTime" min="1" />
     </div>
     <div class="toolbar">
       <input class="form-control form-control-sm" type="text" id="newTruppName" placeholder="Neuer Truppname" />
-      <button class="btn btn-sm btn-primary" onclick="addTrupp()">Trupp hinzufügen</button>
-      <button class="btn btn-sm btn-outline-primary" onclick="addTrupps('Stadion', 10, 60, 5)">Stadion 10-60 hinzufügen</button>
-      <button class="btn btn-sm btn-outline-primary" onclick="addTrupps('Kiellinie', 1, 10)">Kiellinie 1-10 hinzufügen</button>
-      <button class="btn btn-sm btn-outline-primary" onclick="addTrupps('Ostseekai', 1, 10)">Ostseekai 1-10 hinzufügen</button>
-      <button class="btn btn-sm btn-outline-primary" onclick="addTrupps('Innenstadt', 1, 10)">Innenstadt 1-10 hinzufügen</button>
-      <button class="btn btn-sm btn-outline-primary" onclick="addTrupps('Bahnhof', 1, 10)">Bahnhof 1-10 hinzufügen</button>
+      <button class="btn btn-sm btn-primary" data-action="addTrupp">Trupp hinzufügen</button>
+      <button class="btn btn-sm btn-outline-primary" data-action="addTrupps" data-prefix="Stadion" data-start="10" data-end="60" data-step="5">Stadion 10-60 hinzufügen</button>
+      <button class="btn btn-sm btn-outline-primary" data-action="addTrupps" data-prefix="Kiellinie" data-start="1" data-end="10">Kiellinie 1-10 hinzufügen</button>
+      <button class="btn btn-sm btn-outline-primary" data-action="addTrupps" data-prefix="Ostseekai" data-start="1" data-end="10">Ostseekai 1-10 hinzufügen</button>
+      <button class="btn btn-sm btn-outline-primary" data-action="addTrupps" data-prefix="Innenstadt" data-start="1" data-end="10">Innenstadt 1-10 hinzufügen</button>
+      <button class="btn btn-sm btn-outline-primary" data-action="addTrupps" data-prefix="Bahnhof" data-start="1" data-end="10">Bahnhof 1-10 hinzufügen</button>
     </div>
 
     <div id="einsatzContainer"></div>
 
-    <script>
-      // Preset mit den Einsatzorten laden
-      const presetScript = document.createElement("script");
-      presetScript.src = `../presets/${localStorage.getItem("selectedPresetFile") || "holstein.js"}`;
-      document.head.appendChild(presetScript);
-
-      /** Angezeigte Trupps. Gespeichert wird immer auf Basis des aktuellen Stands im localStorage. */
-      let trupps = readList("trupps");
-
-      /**
-       * Lädt den gespeicherten Stand und zeichnet die Tabelle neu.
-       * @returns {void}
-       */
-      function refreshTrupps() {
-        trupps = readList("trupps");
-        loadMaxMissionMinutes();
-        renderTrupps();
-      }
-
-      window.addEventListener("storage", (event) => {
-        const keys = ["trupps", "patients", "rtms", "u18Trupps", "nextMaxEinsatzTime"];
-        if (event.key === null || keys.includes(event.key)) refreshTrupps();
-      });
-
-      refreshTrupps();
-      setInterval(refreshTrupps, 10000); // Laufende Zeiten aktualisieren
-      startAssignmentReconciliation(400);
-    </script>
+    <script src="../scripts/page_trupps.js"></script>
   </body>
 </html>

@@ -125,9 +125,8 @@ function renderDispositionSymbols(patient) {
     let state = "required";
     if (status[resource] === "dispatched") state = "dispatched";
     else if (status[`${resource}_ignored`]) state = "ignored";
-    return `<span class="disposition-symbol ${state}" data-resource="${escapeHtml(resource)}" title="${escapeHtml(resource)}"
-      onclick="toggleDispositionStatus(${Number(patient.id)}, this.dataset.resource)"
-      oncontextmenu="toggleDispositionIgnore(event, ${Number(patient.id)}, this.dataset.resource)">${escapeHtml(getResourceAbbreviation(resource))}</span>`;
+    return `<span class="disposition-symbol ${state}" data-action="toggleDispositionStatus"
+      data-patient-id="${Number(patient.id)}" data-resource="${escapeHtml(resource)}" title="${escapeHtml(resource)}">${escapeHtml(getResourceAbbreviation(resource))}</span>`;
   });
   return `<div class="disposition-symbols">${symbols.join("")}</div>`;
 }
@@ -356,14 +355,14 @@ function createPatientDetailsRow(patient, state) {
 function renderAssignmentDetails(patient, trupps) {
   const id = Number(patient.id);
   const disabled = isFinalPatient(patient) ? "disabled" : "";
-  const renderAssigned = (names, removeFunction, emptyText) => {
+  const renderAssigned = (names, removeAction, emptyText) => {
     if (!Array.isArray(names) || names.length === 0) return `<p>${emptyText}</p>`;
     return names
       .map(
         (name, index) => `
           <div class="assigned-resource">
             <span>${escapeHtml(name)}</span>
-            ${disabled ? "" : `<button class="btn btn-sm btn-outline-danger" onclick="${removeFunction}(${id}, ${index})">Entfernen</button>`}
+            ${disabled ? "" : `<button class="btn btn-sm btn-outline-danger" data-action="${removeAction}" data-patient-id="${id}" data-index="${index}">Entfernen</button>`}
           </div>`
       )
       .join("");
@@ -373,8 +372,8 @@ function renderAssignmentDetails(patient, trupps) {
     <h4>Ressourcen zuweisen</h4>
     <div class="assignment-section">
       <select class="form-select" id="teamSelect-${id}" aria-label="Trupp" ${disabled}>${renderTruppOptions(trupps, id)}</select>
-      <button class="btn btn-sm btn-outline-primary" onclick="assignSelectedTrupp('teamSelect-${id}', ${id})" ${disabled}>Trupp disponieren</button>
-      <button class="btn btn-sm btn-outline-primary" onclick="openRtmModal(${id})" ${disabled}>RTM disponieren</button>
+      <button class="btn btn-sm btn-outline-primary" data-action="assignSelectedTrupp" data-patient-id="${id}" ${disabled}>Trupp disponieren</button>
+      <button class="btn btn-sm btn-outline-primary" data-action="openRtmModal" data-patient-id="${id}" ${disabled}>RTM disponieren</button>
     </div>
     <h5>Zugewiesene Trupps</h5>
     ${renderAssigned(patient.team, "removeTrupp", "Keine Trupps zugewiesen")}
@@ -400,7 +399,7 @@ function renderPatientData(patient) {
     <table class="table table-sm">
       ${rows.map(([label, value]) => `<tr><th>${label}</th><td>${escapeHtml(value || "–")}</td></tr>`).join("")}
     </table>
-    <button class="btn btn-sm btn-outline-primary" onclick="openEditModal(${Number(patient.id)})">Patientendaten bearbeiten</button>`;
+    <button class="btn btn-sm btn-outline-primary" data-action="openEditModal" data-patient-id="${Number(patient.id)}">Patientendaten bearbeiten</button>`;
 }
 
 /**
@@ -413,7 +412,7 @@ function renderPatientHistory(patient) {
   return `
     <h4>Patientenhistorie</h4>
     <div class="history-container"><ul>${entries.join("")}</ul></div>
-    <button class="btn btn-sm btn-outline-primary" onclick="promptAddEntry(${Number(patient.id)})">Eintrag hinzufügen</button>`;
+    <button class="btn btn-sm btn-outline-primary" data-action="promptAddEntry" data-patient-id="${Number(patient.id)}">Eintrag hinzufügen</button>`;
 }
 
 /**
@@ -457,6 +456,33 @@ function showPatientContextMenu(event, patient) {
     },
   ]);
 }
+
+// ---------------------------------------------------------------------------
+// Bedienelemente
+// ---------------------------------------------------------------------------
+
+if (typeof registerClickActions === "function") {
+  registerClickActions({
+    toggleDispositionStatus: ({ dataset }) => toggleDispositionStatus(Number(dataset.patientId), dataset.resource),
+    removeTrupp: ({ dataset }) => removeTrupp(Number(dataset.patientId), Number(dataset.index)),
+    removeRtm: ({ dataset }) => removeRtm(Number(dataset.patientId), Number(dataset.index)),
+    assignSelectedTrupp: ({ dataset }) =>
+      assignSelectedTrupp(`teamSelect-${dataset.patientId}`, Number(dataset.patientId)),
+    openRtmModal: ({ dataset }) => openRtmModal(Number(dataset.patientId)),
+    openEditModal: ({ dataset }) => openEditModal(Number(dataset.patientId)),
+    promptAddEntry: ({ dataset }) => promptAddEntry(Number(dataset.patientId)),
+  });
+}
+
+// In der Capture-Phase, damit das Kontextmenü der Zeile nicht zusätzlich aufgeht
+document.addEventListener(
+  "contextmenu",
+  (event) => {
+    const symbol = event.target.closest(".disposition-symbol");
+    if (symbol) toggleDispositionIgnore(event, Number(symbol.dataset.patientId), symbol.dataset.resource);
+  },
+  true
+);
 
 // Export für die Tests (Node.js)
 if (typeof module !== "undefined" && module.exports) {

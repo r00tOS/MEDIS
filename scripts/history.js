@@ -348,8 +348,6 @@ function renderHistoryList(items, emptyText) {
  * @returns {string} HTML des Modals.
  */
 function generateHistoryModalHTML(entity, entityType) {
-  const closeAction = "this.closest('.modal').remove()";
-
   const locations = (entity.locationHistory || []).map(
     (h) => `<div class="history-item history-item-location">
         <strong>${escapeHtml(h.location)}</strong><br>
@@ -369,7 +367,7 @@ function generateHistoryModalHTML(entity, entityType) {
   return `
     <div id="${entityType}HistoryModal" class="modal" style="display: flex">
       <div class="modal-content history-modal">
-        <button type="button" class="btn-close" aria-label="Schließen" onclick="${closeAction}"></button>
+        <button type="button" class="btn-close" aria-label="Schließen" data-action="closeHistoryModal"></button>
         <h2>Historie: ${escapeHtml(entity.name)}</h2>
         <h3>Einsatzorte:</h3>
         ${renderHistoryList(locations, "Keine Einsatzorte erfasst")}
@@ -378,11 +376,15 @@ function generateHistoryModalHTML(entity, entityType) {
         <h3>Status-Historie:</h3>
         ${renderHistoryList(events, "Keine Status-Änderungen erfasst")}
         <div class="modal-actions">
-          <button type="button" class="btn btn-outline-secondary" onclick="${closeAction}">Schließen</button>
+          <button type="button" class="btn btn-outline-secondary" data-action="closeHistoryModal">Schließen</button>
         </div>
       </div>
     </div>
   `;
+}
+
+if (typeof registerClickActions === "function") {
+  registerClickActions({ closeHistoryModal: (button) => button.closest(".modal").remove() });
 }
 
 // Export für die Tests (Node.js)

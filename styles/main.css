@@ -222,6 +222,10 @@ iframe {
 }
 
 .menu-group-title,
+.privacy-hint {
+  color: var(--bs-secondary-color);
+}
+
 .menu-hint {
   padding: 0.2rem 1rem;
   color: var(--bs-secondary-color);

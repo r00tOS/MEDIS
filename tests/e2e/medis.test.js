@@ -4,6 +4,7 @@
 
 const fs   = require('fs');
 const path = require('path');
+const { loadScripts } = require('../helpers/loadScripts');
 
 describe('MEDIS Hauptinterface (unit tests)', () => {
   beforeAll(() => {
@@ -54,16 +55,9 @@ describe('MEDIS Hauptinterface (unit tests)', () => {
     document.head.appendChild(pdfScript);
 
     // ────────────────────────────────────────
-    // 4) Inline-Scripts aus HTML injizieren
+    // 4) Skripte der Hauptseite laden
     // ────────────────────────────────────────
-    // matchAll for any <script>…</script>, including with attributes
-    const inlineRe = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
-    for (const match of html.matchAll(inlineRe)) {
-      if (!match[1].trim()) continue;           // skip empty
-      const tag = document.createElement('script');
-      tag.textContent = match[1];
-      document.body.appendChild(tag);
-    }
+    loadScripts('theme.js', 'utils.js', 'history.js', 'page_index.js');
 
     // ────────────────────────────────────────
     // 5) DOMContentLoaded auslösen
@@ -138,5 +132,30 @@ describe('MEDIS Hauptinterface (unit tests)', () => {
     expect(document.getElementById('currentTime').textContent).toBe('09:07:05');
 
     jest.useRealTimers();
+  });
+});
+
+describe('Erinnerung an alte Patientendaten', () => {
+  const HOUR = 60 * 60000;
+  const storePatient = (age) =>
+    localStorage.setItem('patients', JSON.stringify([{ id: 1, createdAt: Date.now() - age, history: [] }]));
+
+  afterEach(() => {
+    document.getElementById('oldDataReminder')?.remove();
+    localStorage.clear();
+  });
+
+  test('erscheint 24 Stunden nach dem letzten Eintrag und löscht nichts', () => {
+    storePatient(25 * HOUR);
+    remindOfOldPatientData();
+    expect(document.getElementById('oldDataReminder').textContent).toMatch(/exportieren.*löschen/);
+    expect(JSON.parse(localStorage.getItem('patients'))).toHaveLength(1);
+  });
+
+  test('erscheint nicht während des Einsatzes und nicht ohne Patienten', () => {
+    remindOfOldPatientData();
+    storePatient(2 * HOUR);
+    remindOfOldPatientData();
+    expect(document.getElementById('oldDataReminder')).toBeNull();
   });
 });

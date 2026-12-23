@@ -2,6 +2,7 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RTM-Überwachung</title>
     <link rel="stylesheet" href="../styles/vendor/bootstrap.min.css" />
@@ -27,8 +28,8 @@
     <script src="../scripts/modal.js"></script>
     <div class="toolbar">
       <label for="maxEinsatzTime">Maximale Einsatzzeit (Min.)</label>
-      <input class="form-control form-control-sm" type="number" id="maxEinsatzTime" min="1" onchange="updateMaxMissionMinutes(); renderRTMs()" />
-      <button class="btn btn-sm btn-primary" onclick="openRTMCreationModal()">RTM hinzufügen</button>
+      <input class="form-control form-control-sm" type="number" id="maxEinsatzTime" min="1" />
+      <button class="btn btn-sm btn-primary" data-action="openRTMCreationModal">RTM hinzufügen</button>
     </div>
 
     <div id="einsatzContainer"></div>
@@ -36,12 +37,12 @@
     <!-- RTM anlegen und umbenennen -->
     <div id="rtmCreationModal" class="modal" style="display: none">
       <div class="modal-content">
-        <button type="button" class="btn-close" aria-label="Schließen" onclick="closeRTMCreationModal()"></button>
+        <button type="button" class="btn-close" aria-label="Schließen" data-action="closeRTMCreationModal"></button>
         <h2>Neues RTM erstellen</h2>
 
         <label for="rtmPrefix">
           Präfix auswählen
-          <select class="form-select" id="rtmPrefix" onchange="handlePrefixChange()">
+          <select class="form-select" id="rtmPrefix">
             <option value="florian">Florian Kiel</option>
             <option value="sama">Sama Kiel</option>
             <option value="johannes">Johannes Kiel</option>
@@ -64,9 +65,6 @@
             max="99"
             placeholder="00"
             aria-label="Teil 1 der Kennung"
-            onkeypress="return isNumberKey(event)"
-            oninput="formatTwoDigit(this)"
-            onkeydown="handleRTMTabNavigation(event, 1)"
           />
           <span>-</span>
           <input
@@ -77,9 +75,6 @@
             max="99"
             placeholder="00"
             aria-label="Teil 2 der Kennung"
-            onkeypress="return isNumberKey(event)"
-            oninput="formatTwoDigit(this)"
-            onkeydown="handleRTMTabNavigation(event, 2)"
           />
           <span>-</span>
           <input
@@ -90,54 +85,27 @@
             max="99"
             placeholder="00"
             aria-label="Teil 3 der Kennung"
-            onkeypress="return isNumberKey(event)"
-            oninput="formatTwoDigit(this)"
-            onkeydown="handleRTMTabNavigation(event, 3)"
           />
         </div>
 
         <!-- Freie Kennung für Christoph und SAR -->
         <div id="rtmSpecialInput" style="display: none">
-          <input class="form-control" type="text" id="rtmSpecialPart" placeholder="Kennung eingeben..." oninput="updateRTMPreview()" />
+          <input class="form-control" type="text" id="rtmSpecialPart" placeholder="Kennung eingeben..." />
         </div>
 
         <!-- Freier Name -->
         <div id="rtmSonstigesInput" style="display: none">
-          <input class="form-control" type="text" id="rtmSonstigesPart" placeholder="RTM-Name eingeben..." oninput="updateRTMPreview()" />
+          <input class="form-control" type="text" id="rtmSonstigesPart" placeholder="RTM-Name eingeben..." />
         </div>
 
         <div class="rtm-preview" id="rtmPreview">Florian Kiel 00-00-00</div>
         <div class="modal-actions">
-          <button type="button" class="btn btn-outline-secondary" onclick="closeRTMCreationModal()">Abbrechen</button>
-          <button type="button" class="btn btn-primary" onclick="confirmRTMCreation()">RTM erstellen</button>
+          <button type="button" class="btn btn-outline-secondary" data-action="closeRTMCreationModal">Abbrechen</button>
+          <button type="button" class="btn btn-primary" data-action="confirmRTMCreation">RTM erstellen</button>
         </div>
       </div>
     </div>
 
-    <script>
-      // Preset mit den Einsatzorten laden
-      const presetScript = document.createElement("script");
-      presetScript.src = `../presets/${localStorage.getItem("selectedPresetFile") || "holstein.js"}`;
-      document.head.appendChild(presetScript);
-
-      /**
-       * Lädt den gespeicherten Stand und zeichnet die Tabelle neu.
-       * @returns {void}
-       */
-      function refreshRTMs() {
-        rtms = readList("rtms");
-        loadMaxMissionMinutes();
-        renderRTMs();
-      }
-
-      window.addEventListener("storage", (event) => {
-        const keys = ["rtms", "patients", "trupps", "nextMaxEinsatzTime"];
-        if (event.key === null || keys.includes(event.key)) refreshRTMs();
-      });
-
-      refreshRTMs();
-      setInterval(refreshRTMs, 10000); // Laufende Zeiten aktualisieren
-      startAssignmentReconciliation(800);
-    </script>
+    <script src="../scripts/page_rtms.js"></script>
   </body>
 </html>

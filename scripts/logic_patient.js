@@ -8,7 +8,9 @@
  * @returns {void}
  */
 function promptAddEntry(patientId) {
-  const entry = prompt("Bitte geben Sie einen neuen Eintrag für die Patienten-Historie ein:");
+  const entry = prompt(
+    "Bitte geben Sie einen neuen Eintrag für die Patienten-Historie ein (ohne Namen des Patienten):"
+  );
   if (!entry || !entry.trim()) return;
 
   const patients = readList("patients");
