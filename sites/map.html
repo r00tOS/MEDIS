@@ -2,11 +2,12 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>OSM-Karte mit Symbolbibliothek</title>
   <link rel="stylesheet" href="../styles/vendor/bootstrap.min.css" />
   <link rel="stylesheet" href="../styles/main.css" />
   <script src="../scripts/theme.js"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="../scripts/vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="../styles/map.css" />
 </head>
 <body>
@@ -25,7 +26,7 @@
     <div id="icons"></div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="../scripts/vendor/leaflet/leaflet.js"></script>
   <script src="../map/svg/symbolLibrary.js"></script>
   <script src="../scripts/utils.js"></script>
   <script src="../scripts/context_menu.js"></script>
