@@ -1,3 +1,13 @@
+/**
+ * @typedef {Object} AlarmKeyword
+ * @property {string} word - Stichwort bzw. Verdachtsdiagnose.
+ * @property {string[]} resources - Vorgeschlagene Ressourcen, z. B. "Trupp" oder "RTW".
+ */
+
+/**
+ * Alarmstichworte nach Kategorie für den Dialog in keyword_modal.js.
+ * @type {{categories: Array<{name: string, keywords: AlarmKeyword[]}>}}
+ */
 window.alarmConfig = {
   "categories": [
     {
