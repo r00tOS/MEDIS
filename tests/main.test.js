@@ -2,8 +2,7 @@
  * @jest-environment jsdom
  */
 
-const fs   = require('fs');
-const path = require('path');
+const { SHARED_SCRIPTS, loadScripts, store } = require('./helpers/loadScripts');
 
 describe('newPatient & nextPatientNumber', () => {
   beforeAll(() => {
@@ -17,13 +16,7 @@ describe('newPatient & nextPatientNumber', () => {
       .mockReturnValue('12:34');
 
     // 3) Simuliere DOM-Script-Injektion von main.js
-    const code = fs.readFileSync(
-      path.resolve(__dirname, '../scripts/main.js'),
-      'utf8'
-    );
-    const script = document.createElement('script');
-    script.textContent = code;
-    document.body.appendChild(script);
+    loadScripts(...SHARED_SCRIPTS, 'main.js');
   });
 
   beforeEach(() => {
@@ -43,8 +36,7 @@ describe('newPatient & nextPatientNumber', () => {
 
     const returnedId = newPatient({
       team: ['T1'],
-      location: 'L1',
-      initialStatus: 'gemeldet'
+      location: 'L1'
     });
 
     // Rückgabe ist alte ID
@@ -53,6 +45,13 @@ describe('newPatient & nextPatientNumber', () => {
     expect(window.nextPatientNumber).toBe(2);
     // localStorage nextPatientNumber ist "2"
     expect(localStorage.getItem('nextPatientNumber')).toBe('2');
+  });
+
+  test('newPatient überspringt vergebene Nummern', () => {
+    store({ patients: [{ id: 3 }, { id: 4 }] });
+    localStorage.setItem('nextPatientNumber', '3');
+    expect(newPatient()).toBe(5);
+    expect(localStorage.getItem('nextPatientNumber')).toBe('6');
   });
 
   test('newPatient speichert Patient in localStorage und feuert Event', () => {
@@ -71,8 +70,14 @@ describe('newPatient & nextPatientNumber', () => {
     expect(p.createdAt).toBe(1_700_000_000_000);
     // statusTimestamps.gemeldet gesetzt
     expect(p.statusTimestamps.gemeldet).toBe(1_700_000_000_000);
-    // History-Eintrag mit getCurrentTime()
-    expect(p.history).toEqual(['12:34 Status: gemeldet']);
+    // History-Eintrag als JSON-Objekt (seit Refactoring #13)
+    expect(p.history).toEqual([
+      {
+        timestamp: 1_700_000_000_000,
+        type: "statusChange",
+        payload: { field: "status", newValue: "gemeldet" },
+      },
+    ]);
 
     // Storage-Event wurde gefeuert mit key 'patients'
     expect(window.dispatchEvent).toHaveBeenCalled();

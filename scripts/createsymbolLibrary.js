@@ -1,4 +1,7 @@
-// scripts/generateSymbols.js
+/**
+ * Erzeugt map/svg/symbolLibrary.js aus den SVG-Dateien im Ordner map/svg.
+ * Aufruf nach dem Hinzufügen von Symbolen: node scripts/createsymbolLibrary.js
+ */
 const fs   = require('fs');
 const path = require('path');
 
@@ -9,6 +12,14 @@ const symbolLibrary = {};
 // 1) Ordnernamen als Buffer einlesen, dann als UTF-8-String decodieren
 const dirents = fs.readdirSync(svgRoot, { withFileTypes: true, encoding: 'buffer' });
 
+/**
+ * Nimmt alle SVG-Dateien eines Ordners und seiner Unterordner in die Bibliothek auf.
+ * @param {string} baseCategory - Kategorie.
+ * @param {string} subcatKey - Unterkategorie.
+ * @param {string} folderPath - Pfad des Ordners.
+ * @param {string} urlPrefix - Pfad des Ordners relativ zu map/svg.
+ * @returns {void}
+ */
 function addSvgsRecursively(baseCategory, subcatKey, folderPath, urlPrefix) {
   const entries = fs.readdirSync(folderPath, { withFileTypes: true, encoding: 'buffer' });
   entries.forEach(entry => {

@@ -2,307 +2,45 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Truppüberwachung</title>
+    <link rel="stylesheet" href="../styles/vendor/bootstrap.min.css" />
     <link rel="stylesheet" href="../styles/main.css" />
-    <link rel="stylesheet" href="../styles/trupp.css" />
-    <link rel="stylesheet" href="../styles/patient.css" />
-    <link rel="stylesheet" href="../styles/disposition_status.css" />
-    <link rel="stylesheet" href="../styles/context_menu.css" />
+    <link rel="stylesheet" href="../styles/tracker.css" />
+    <script src="../scripts/theme.js"></script>
+    <script src="../scripts/utils.js"></script>
+    <script src="../scripts/history.js"></script>
+    <script src="../scripts/logic_units.js"></script>
     <script src="../scripts/categories.js"></script>
+    <script src="../scripts/status_options.js"></script>
     <script src="../scripts/logic_patient.js"></script>
     <script src="../scripts/logic_trupp.js"></script>
-    <script src="../scripts/render_trupps.js"></script>
+    <script src="../scripts/context_menu.js"></script>
+    <script src="../scripts/render_units.js"></script>
     <script src="../scripts/render_patients.js"></script>
-    <script src="../scripts/status_options.js"></script>
-    <style>
-      /* Container Vollbreite */
-      body {
-        margin: 0;
-        padding: 10px;
-        box-sizing: border-box;
-      }
-
-      .max-einsatz-time, .button-row {
-        width: 100%;
-        box-sizing: border-box;
-        margin-bottom: 15px;
-      }
-
-      .max-einsatz-time {
-        padding: 10px 0;
-      }
-
-      .button-row {
-        padding: 10px 0;
-        min-height: 40px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
-
-      /* Responsive Trupp Layout */
-      .section {
-        width: 100%;
-        margin-bottom: 20px;
-      }
-
-      #einsatzContainer, #pauseContainer, #nichtContainer {
-        width: 100%;
-      }
-    </style>
+    <script src="../scripts/render_trupps.js"></script>
   </head>
-  <body>
+  <body class="tracker">
     <script src="../scripts/main.js"></script>
     <script src="../scripts/keyword_modal.js"></script>
     <script src="../scripts/modal.js"></script>
-    <div class="max-einsatz-time">
+    <div class="toolbar">
       <label for="maxEinsatzTime">Maximale Einsatzzeit (Min.)</label>
-      <input
-        type="number"
-        id="maxEinsatzTime"
-        onchange="updateMaxEinsatzTime()"
-      />
+      <input class="form-control form-control-sm" type="number" id="maxEinsatzTime" min="1" />
+    </div>
+    <div class="toolbar">
+      <input class="form-control form-control-sm" type="text" id="newTruppName" placeholder="Neuer Truppname" />
+      <button class="btn btn-sm btn-primary" data-action="addTrupp">Trupp hinzufügen</button>
+      <button class="btn btn-sm btn-outline-primary" data-action="addTrupps" data-prefix="Stadion" data-start="10" data-end="60" data-step="5">Stadion 10-60 hinzufügen</button>
+      <button class="btn btn-sm btn-outline-primary" data-action="addTrupps" data-prefix="Kiellinie" data-start="1" data-end="10">Kiellinie 1-10 hinzufügen</button>
+      <button class="btn btn-sm btn-outline-primary" data-action="addTrupps" data-prefix="Ostseekai" data-start="1" data-end="10">Ostseekai 1-10 hinzufügen</button>
+      <button class="btn btn-sm btn-outline-primary" data-action="addTrupps" data-prefix="Innenstadt" data-start="1" data-end="10">Innenstadt 1-10 hinzufügen</button>
+      <button class="btn btn-sm btn-outline-primary" data-action="addTrupps" data-prefix="Bahnhof" data-start="1" data-end="10">Bahnhof 1-10 hinzufügen</button>
     </div>
 
-    <div class="button-row">
-      <input type="text" id="newTruppName" placeholder="Neuer Truppname" />
-      <button onclick="addTrupp()">Trupp hinzufügen</button>
-      <button onclick="addTrupps('Stadion', 10, 60, 5)">
-        Stadion 10-60 hinzufügen
-      </button>
-      <button onclick="addTrupps('Kiellinie', 1, 10)">
-        Kiellinie 1-10 hinzufügen
-      </button>
-      <button onclick="addTrupps('Ostseekai', 1, 10)">
-        Ostseekai 1-10 hinzufügen
-      </button>
-      <button onclick="addTrupps('Innenstadt', 1, 10)">
-        Innenstadt 1-10 hinzufügen
-      </button>
-      <button onclick="addTrupps('Bahnhof', 1, 10)">
-        Bahnhof 1-10 hinzufügen
-      </button>
-    </div>
+    <div id="einsatzContainer"></div>
 
-    <div class="section">
-      <h2>Im Einsatz</h2>
-      <div id="einsatzContainer"></div>
-    </div>
-    <div class="section">
-      <h2>In Pause</h2>
-      <div id="pauseContainer"></div>
-    </div>
-    <div class="section">
-      <h2>Nicht Einsatzbereit</h2>
-      <div id="nichtContainer"></div>
-    </div>
-
-    <script>
-        (function(){
-    // Nimm das im LocalStorage gespeicherte Preset, oder Default
-    const preset = localStorage.getItem('selectedPresetFile') || 'holstein.js';
-    const s = document.createElement('script');
-    // Pfad relativ zu sites/: 
-    s.src = `../presets/${preset}`;
-    document.head.appendChild(s);
-  })();
-      // === 1) nextPatientNumber purely in JS, kein Input ===
-      let nextPatientNumber =
-        parseInt(localStorage.getItem("nextPatientNumber"), 10) || 1;
-
-      // === 2) Polling-Fallback (gleicher iframe) ===
-      setInterval(() => {
-        const v = parseInt(localStorage.getItem("nextPatientNumber"), 10) || 1;
-        if (v !== nextPatientNumber) {
-          nextPatientNumber = v;
-        }
-      }, 2000);
-
-      // === 3) storage-Event (andere iframes/tabs) ===
-      window.addEventListener("storage", (e) => {
-        if (e.key === "nextPatientNumber") {
-          nextPatientNumber = parseInt(e.newValue, 10) || 1;
-        }
-      });
-
-      function updateMaxEinsatzTime() {
-        localStorage.setItem("nextMaxEinsatzTime", nextMaxEinsatzTime);
-        renderTrupps();
-      }
-
-
-
-      let trupps = JSON.parse(localStorage.getItem("trupps") || "[]");
-
-      window.addEventListener("storage", (e) => {
-        if (e.key === "trupps") {
-          trupps = JSON.parse(e.newValue || "[]");
-          renderTrupps();
-        }
-      });
-
-      window.addEventListener("storage", (e) => {
-        if (e.key === "nextMaxEinsatzTime") {
-          // Wert aus localStorage holen und in die Variable schieben
-          nextMaxEinsatzTime = parseInt(e.newValue, 10) || 45;
-          // Tracker neu zeichnen
-          renderTrupps();
-        }
-      });
-
-      let nextMaxEinsatzTime =
-        parseInt(localStorage.getItem("nextMaxEinsatzTime"), 10) || 45;
-      document.getElementById("maxEinsatzTime").value = nextMaxEinsatzTime;
-
-      // Helper, um einen Statuswechsel intern zu initialisieren
-      function handleRemoteStatusChanges(oldList, newList) {
-        newList.forEach((tNew) => {
-          const tOld = oldList.find((t) => t.name === tNew.name);
-          if (tOld && tOld.status !== tNew.status) {
-            // wenn wir jetzt in einen Einsatz‐Status wechseln, setze Einsatzstart
-            if ([11, 3, 12].includes(tNew.status)) {
-              tNew.currentEinsatzStart = Date.now();
-              tNew.einsatzStartOrt = tNew.currentOrt;
-              // und lösche ggf. laufende Pause‐Werte
-              tNew.currentPauseStart = null;
-            }
-            // sonst, wenn wir in Pause zurückfallen, setze Pause‐Start
-            else if (
-              [
-                2,
-                1,
-                61,
-              ].includes(tNew.status)
-            ) {
-              tNew.currentPauseStart = Date.now();
-            }
-          }
-        });
-      }
-
-      // storage‐Event
-      window.addEventListener("storage", (e) => {
-        if (e.key === "trupps") {
-          const latest = JSON.parse(e.newValue || "[]");
-          handleRemoteStatusChanges(trupps, latest);
-          trupps = latest;
-          renderTrupps();
-        }
-        
-        if (e.key === "patients") {
-          renderTrupps();
-        }
-      });
-
-      // Re-enable disposition update listener for proper synchronization
-      if (!window.truppDispositionUpdateListener) {
-        window.truppDispositionUpdateListener = function() {
-          console.log('Disposition update received in trupp tracker');
-          renderTrupps();
-        };
-        
-        window.addEventListener('dispositionUpdate', window.truppDispositionUpdateListener);
-      }
-
-      // Fallback alle 5 s
-      setInterval(() => {
-        const latest = JSON.parse(localStorage.getItem("trupps") || "[]");
-        if (JSON.stringify(latest) !== JSON.stringify(trupps)) {
-          handleRemoteStatusChanges(trupps, latest);
-          trupps = latest;
-          renderTrupps();
-        }
-      }, 5000);
-
-      renderTrupps();
-      setInterval(renderTrupps, 30000);
-
-      setInterval(() => {
-        const now = Date.now();
-        const prev = JSON.stringify(trupps);
-
-        // 1) explizit die beiden Status-Gruppen definieren
-        const pauseStatuses = [
-          2,
-          1,
-          61,
-        ];
-        const einsatzStatuses = [
-          11,
-          3,
-          12,
-          0,
-          4,
-          7,
-          8,
-        ];
-
-        trupps.forEach((trupp) => {
-          // 2) Erst Pause
-          if (pauseStatuses.includes(trupp.status)) {
-            if (trupp.currentPauseStart) {
-              const diff = now - trupp.currentPauseStart;
-              trupp.pausenzeit = (trupp.pausenzeit || 0) + diff;
-              trupp.totalPauseTime = (trupp.totalPauseTime || 0) + diff;
-              trupp.currentPauseStart = now;
-            }
-          }
-          // 3) Dann Einsatz (inkl. "Einsatz beendet")
-          else if (einsatzStatuses.includes(trupp.status)) {
-            if (trupp.currentEinsatzStart) {
-              const diff = now - trupp.currentEinsatzStart;
-              trupp.einsatzzeit = (trupp.einsatzzeit || 0) + diff;
-              trupp.currentEinsatzStart = now;
-            }
-          }
-          // 4) alle anderen Status bleiben außen vor
-        });
-
-        if (JSON.stringify(trupps) !== prev) {
-        saveTrupps();
-        renderTrupps();
-        }
-      }, 10000);
-
-      function editOrt(index) {
-        openEinsatzortModal(index);
-      }
-
-      function editPatient(index) {
-        const trupp = trupps[index];
-        const newPatient = prompt(
-          "Neue Patientennummer eingeben:",
-          trupp.patientInput || ""
-        );
-        if (newPatient !== null) {
-          trupp.patientInput = newPatient.trim();
-          saveTrupps();
-          renderTrupps();
-        }
-      }
-
-      // Wait for all scripts to load before setting up functions
-      document.addEventListener('DOMContentLoaded', function() {
-        // Ensure functions are available globally
-        if (typeof window.toggleStatusDropdown !== 'function') {
-          console.log('Setting up toggleStatusDropdown fallback');
-          window.toggleStatusDropdown = function(truppId, event) {
-            console.log('toggleStatusDropdown called with:', truppId, event);
-            // The function should be loaded from render_trupps.js
-          };
-        }
-        
-        if (typeof window.onStatusSelected !== 'function') {
-          console.log('Setting up onStatusSelected fallback');
-          window.onStatusSelected = function(truppIndex, newStatus, truppId) {
-            console.log('onStatusSelected called with:', truppIndex, newStatus, truppId);
-            // The function should be loaded from render_trupps.js
-          };
-        }
-      });
-    </script>
+    <script src="../scripts/page_trupps.js"></script>
   </body>
 </html>
-

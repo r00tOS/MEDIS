@@ -1,6 +1,8 @@
-// presets/einsatzorte.js
-// Liste der vorgefertigten Einsatzorte
-window.einsatzorte = [
+/**
+ * Vorgefertigte Einsatzorte für Einheiten auf Streife.
+ * @type {string[]}
+ */
+window.missionLocations = [
   "Internationaler Markt",
   "Muddi-Markt",
   "Bootshafen",

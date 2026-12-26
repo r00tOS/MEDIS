@@ -2,8 +2,7 @@
  * @jest-environment jsdom
  */
 
-const fs   = require('fs');
-const path = require('path');
+const { SHARED_SCRIPTS, loadScripts } = require('./helpers/loadScripts');
 
 describe('PDF Export', () => {
   let docMock, jsPDFMock;
@@ -45,13 +44,7 @@ describe('PDF Export', () => {
     window.jspdf = { jsPDF: jsPDFMock };
 
     // 4) Script-Datei injizieren (Pfad anpassen, falls nötig)
-    const code = fs.readFileSync(
-      path.resolve(__dirname, '../scripts/pdf_export.js'),
-      'utf8'
-    );
-    const script = document.createElement('script');
-    script.textContent = code;
-    document.body.appendChild(script);
+    loadScripts(...SHARED_SCRIPTS, 'pdf_export.js');
   });
 
   beforeEach(() => {
@@ -64,9 +57,9 @@ describe('PDF Export', () => {
     const timestamp = Date.now() - 3600000;
     localStorage.setItem('trupps', JSON.stringify([{
       name: 'Team1',
-      totalPauseTime: 120000,             // 2 Min Pause
-      einsatzHistorie: [{ ort: 'OrtA', von: timestamp, bis: Date.now() }],
-      patientHistorie: []
+      totalBreakTime: 120000,             // 2 Min Pause
+      locationHistory: [{ location: 'OrtA', start: timestamp, end: Date.now() }],
+      patientHistory: []
     }]));
 
     // Act
@@ -113,6 +106,12 @@ describe('PDF Export', () => {
       format: 'a4',
       orientation: 'portrait'
     });
+    // Assert: Historie als lesbarer Text
+    expect(docMock.text).toHaveBeenCalledWith(
+      '• [12:34] Erstaufnahme',
+      expect.any(Number),
+      expect.any(Number)
+    );
     // Assert: Titel geschrieben
     expect(docMock.text).toHaveBeenCalledWith(
       'Patientenübersicht',

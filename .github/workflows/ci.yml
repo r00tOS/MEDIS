@@ -4,22 +4,25 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
 
     steps:
       - name: Code auschecken
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Node.js einrichten
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: "18"
+          node-version: "24"
           cache: "npm"
 
       - name: Abhängigkeiten installieren
-        run: npm install
+        run: npm ci
 
       - name: System-Dependencies für Puppeteer
         if: runner.os == 'Linux'
@@ -44,7 +47,7 @@ jobs:
 
       - name: Upload E2E-Logs
         if: failure()
-        uses: actions/upload-artifact@v4    # <-- und hier ebenfalls v2
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-logs
           path: tests/e2e/*.log

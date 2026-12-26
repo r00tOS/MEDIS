@@ -94,4 +94,33 @@ describe('onSearchInput', () => {
     expect(document.getElementById('otherDetail').style.display)
       .toBe(shouldShow ? 'block' : 'none');
   });
+
+  test('eine neue Eingabe verwirft die bisherige Auswahl', () => {
+    const search = (term) => {
+      document.getElementById('searchInput').value = term;
+      onSearchInput();
+    };
+    search('');
+    document.querySelector('#categoryList .item').click();
+    expect(document.querySelector('.selected')).not.toBeNull();
+
+    search('bewusst');
+    search('');
+    expect(document.querySelector('.selected')).toBeNull();
+  });
+});
+
+describe('Alter', () => {
+  test.each([
+    ['', true],
+    ['0', true],
+    ['130', true],
+    ['-5', false],
+    ['131', false],
+    ['4.5', false],
+  ])('"%s" ist gültig: %s', (age, isValid) => {
+    document.body.innerHTML = '<input type="number" id="editAge" />';
+    document.getElementById('editAge').value = age;
+    expect(isAgeValid()).toBe(isValid);
+  });
 });

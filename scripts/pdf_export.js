@@ -1,236 +1,160 @@
+/**
+ * PDF-Export der Trupps, RTMs und Patienten.
+ */
+
+/** Seitenränder und Zeilenhöhe der Trupp- und RTM-Übersicht in Millimetern. */
+const UNIT_PDF = { margin: 10, indent: 15, lineHeight: 6, maxTextWidth: 180, pageEnd: 280 };
+
+/**
+ * Erzeugt einen Dateinamen mit Datum und Uhrzeit.
+ * @param {string} prefix - Anfang des Dateinamens.
+ * @returns {string} z. B. "patienten_uebersicht_24_05_2025_12_34.pdf".
+ */
+function createPdfFilename(prefix) {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const parts = [now.getDate(), now.getMonth() + 1, now.getFullYear(), now.getHours(), now.getMinutes()];
+  return `${prefix}_${parts.map(pad).join("_")}.pdf`;
+}
+
+/**
+ * Ersetzt Zeichen, die die Standardschriften von jsPDF nicht enthalten.
+ * @param {string} text - Ausgabetext.
+ * @returns {string} Druckbarer Text.
+ */
+function toPdfText(text) {
+  return String(text).replace(/→/g, "->");
+}
+
+/**
+ * Schreibt den Abschnitt aller Trupps oder RTMs.
+ * @param {Object} doc - jsPDF-Dokument.
+ * @param {string} title - Überschrift.
+ * @param {string} label - Bezeichnung einer Einheit, z. B. "Trupp".
+ * @param {Object[]} units - Trupps oder RTMs.
+ * @returns {void}
+ */
+function writeUnitSection(doc, title, label, units) {
+  const { margin, indent, lineHeight, maxTextWidth, pageEnd } = UNIT_PDF;
+  let y = margin;
+
+  const line = (text, x = margin) => {
+    doc.splitTextToSize(toPdfText(text), maxTextWidth).forEach((part) => {
+      if (y > pageEnd) {
+        doc.addPage();
+        y = margin;
+      }
+      doc.text(part, x, y);
+      y += lineHeight;
+    });
+  };
+  const list = (heading, entries) => {
+    line(heading);
+    (entries.length ? entries.map((entry) => `• ${entry}`) : ["–"]).forEach((entry) => line(entry, indent));
+  };
+  const period = ({ start, end }) => `(${formatTime(start)} - ${formatTime(end)})`;
+
+  doc.setFontSize(14);
+  line(title);
+  y += 4;
+  doc.setFontSize(12);
+
+  units.forEach((unit) => {
+    // Überschrift und erste Zeilen einer Einheit nicht trennen
+    if (y > 240) {
+      doc.addPage();
+      y = margin;
+    }
+    line(`${label}: ${unit.name}`);
+    line(`Gesamte Pausenzeit: ${Math.floor(getTotalBreakTime(unit) / 60000)} Min`);
+    list("Einsatzorte:", (unit.locationHistory || []).map((e) => `${e.location} ${period(e)}`));
+    list("Patientennummern:", (unit.patientHistory || []).map((p) => `${p.patientId} ${period(p)}`));
+    list("Historie:", getEntityHistoryHHMM(unit));
+    y += 8;
+  });
+}
+
+/**
+ * Exportiert die Übersicht der Trupps und RTMs als PDF.
+ * @returns {Promise<void>}
+ */
 async function exportTruppPDF() {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
-  const teams = JSON.parse(localStorage.getItem("trupps")) || [];
-  const rtms = JSON.parse(localStorage.getItem("rtms")) || [];
-  const formatTime = (timestamp) => {
-    if (!timestamp) return "–";
-    const date = new Date(timestamp);
-    return date.toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const rtms = readList("rtms");
 
-  let y = 10;
-
-  doc.setFontSize(14);
-  doc.text("Truppübersicht", 10, y);
-  y += 10;
-
-  // Trupps
-  teams.forEach((team) => {
-    // Gesamte Pausenzeit direkt aus totalPauseTime (in ms) in Minuten umrechnen
-    const totalPause = Math.floor((team.totalPauseTime || 0) / 60000);
-
-    if (y > 240) {
-      doc.addPage();
-      y = 10;
-    }
-
-    doc.setFontSize(12);
-    doc.text(`Trupp: ${team.name}`, 10, y);
-    y += 6;
-    doc.text(`Gesamte Pausenzeit: ${totalPause} Min`, 10, y);
-    y += 6;
-
-    const einsatzHistorie = team.einsatzHistorie.length
-      ? team.einsatzHistorie.map(
-          (e) => `• ${e.ort} (${formatTime(e.von)} - ${formatTime(e.bis)})`
-        )
-      : ["–"];
-    doc.text("Einsatzorte:", 10, y);
-    y += 6;
-    einsatzHistorie.forEach((line) => {
-      doc.text(line, 15, y);
-      y += 6;
-    });
-
-    const patientHistorie = team.patientHistorie.length
-      ? team.patientHistorie.map(
-          (p) => `• ${p.nummer} (${formatTime(p.von)} - ${formatTime(p.bis)})`
-        )
-      : ["–"];
-    doc.text("Patientennummern:", 10, y);
-    y += 6;
-    patientHistorie.forEach((line) => {
-      doc.text(line, 15, y);
-      y += 6;
-    });
-
-    y += 8;
-    if (y > 270) {
-      doc.addPage();
-      y = 10;
-    }
-  });
-
-  // RTM Sektion
+  writeUnitSection(doc, "Truppübersicht", "Trupp", readList("trupps"));
   if (rtms.length > 0) {
     doc.addPage();
-    y = 10;
-
-    doc.setFontSize(14);
-    doc.text("RTM-Übersicht", 10, y);
-    y += 10;
-
-    rtms.forEach((rtm) => {
-      // Gesamte Pausenzeit direkt aus totalPauseTime (in ms) in Minuten umrechnen
-      const totalPause = Math.floor((rtm.totalPauseTime || 0) / 60000);
-
-      if (y > 240) {
-        doc.addPage();
-        y = 10;
-      }
-
-      doc.setFontSize(12);
-      doc.text(`RTM: ${rtm.name}`, 10, y);
-      y += 6;
-      doc.text(`Gesamte Pausenzeit: ${totalPause} Min`, 10, y);
-      y += 6;
-
-      const einsatzHistorie = rtm.einsatzHistorie?.length
-        ? rtm.einsatzHistorie.map(
-            (e) => `• ${e.ort} (${formatTime(e.von)} - ${formatTime(e.bis)})`
-          )
-        : ["–"];
-      doc.text("Einsatzorte:", 10, y);
-      y += 6;
-      einsatzHistorie.forEach((line) => {
-        doc.text(line, 15, y);
-        y += 6;
-      });
-
-      const patientHistorie = rtm.patientHistorie?.length
-        ? rtm.patientHistorie.map(
-            (p) => `• ${p.nummer} (${formatTime(p.von)} - ${formatTime(p.bis)})`
-          )
-        : ["–"];
-      doc.text("Patientennummern:", 10, y);
-      y += 6;
-      patientHistorie.forEach((line) => {
-        doc.text(line, 15, y);
-        y += 6;
-      });
-
-      y += 8;
-      if (y > 270) {
-        doc.addPage();
-        y = 10;
-      }
-    });
+    writeUnitSection(doc, "RTM-Übersicht", "RTM", rtms);
   }
-
-  const now = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  const ts = `${pad(now.getDate())}_${pad(
-    now.getMonth() + 1
-  )}_${now.getFullYear()}_${pad(now.getHours())}_${pad(now.getMinutes())}`;
-  const filename = `trupp_rtm_uebersicht_${ts}.pdf`;
-
-  doc.save(filename);
+  doc.save(createPdfFilename("trupp_rtm_uebersicht"));
 }
 
+/**
+ * Exportiert alle Patienten als PDF, ein Patient je Seite.
+ * @returns {Promise<void>}
+ */
 async function exportPatientPDF() {
   const { jsPDF } = window.jspdf;
-  const patients = JSON.parse(localStorage.getItem("patients")) || [];
-
-  const doc = new jsPDF({
-    unit: "pt",
-    format: "a4",
-    orientation: "portrait",
-  });
+  const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
   const margin = 20;
-  const pageH = doc.internal.pageSize.getHeight();
-  const pageW = doc.internal.pageSize.getWidth() - margin * 2;
-  const lineH = 14;
-  const padY = 10;
-
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const pageWidth = doc.internal.pageSize.getWidth() - margin * 2;
+  const lineHeight = 14;
+  const padding = 10;
   let y = margin;
+  let frameStart = margin;
 
-  doc.setFontSize(16);
-  doc.text("Patientenübersicht", margin, y);
-  y += lineH * 2;
-  doc.setFontSize(12);
-
-  // index-basierte Schleife statt for-of
-  for (let idx = 0; idx < patients.length; idx++) {
-    const p = patients[idx];
-    let sessionStartY = y;
-
-    function maybeNewPage() {
-      if (y > pageH - margin - padY) {
-        const sessionH = y - sessionStartY;
-        doc.setDrawColor(150);
-        doc.rect(margin, sessionStartY - padY, pageW, sessionH + padY);
+  const writeTitle = () => {
+    doc.setFontSize(16);
+    doc.text("Patientenübersicht", margin, y);
+    y += lineHeight * 2;
+    doc.setFontSize(12);
+  };
+  const drawFrame = () => {
+    doc.setDrawColor(150);
+    doc.rect(margin, frameStart - padding, pageWidth, y - frameStart + padding);
+  };
+  const line = (text, indent = 0) => {
+    doc.splitTextToSize(toPdfText(text), pageWidth - indent - 10).forEach((part) => {
+      if (y > pageHeight - margin - padding) {
+        drawFrame();
         doc.addPage();
         y = margin;
-        sessionStartY = y;
+        frameStart = y;
       }
-    }
+      doc.text(part, margin + 5 + indent, y);
+      y += lineHeight;
+    });
+  };
+  const names = (list) => (Array.isArray(list) && list.length > 0 ? list.join(", ") : "–");
 
-    function line(text, indent = 0, wrap = false) {
-      if (wrap) {
-        const maxW = pageW - indent - 10;
-        const lines = doc.splitTextToSize(text, maxW);
-        for (const l of lines) {
-          maybeNewPage();
-          doc.text(l, margin + 5 + indent, y);
-          y += lineH;
-        }
-      } else {
-        maybeNewPage();
-        doc.text(text, margin + 5 + indent, y);
-        y += lineH;
-      }
-    }
-
-    // — deine line()-Aufrufe wie gehabt —
-    doc.setFont(undefined, "bold");
-    line(`Patient Nr.:    ${p.id}`);
-    doc.setFont(undefined, "normal");
-    line(`Status:         ${p.status}`);
-    line(`Standort:       ${p.location || "–"}`);
-    line(`Alter:          ${p.age || "–"}`);
-    line(`Geschlecht:     ${p.gender}`);
-    line(`Diagnose:       ${p.diagnosis || "–"}`);
-
-    const team = Array.isArray(p.team) ? p.team.join(", ") : "–";
-    const rtm = Array.isArray(p.rtm) ? p.rtm.join(", ") : "–";
-    line(`Trupp:           ${team}`);
-    line(`RTM:            ${rtm}`);
-
-    line(`Bemerkungen:    ${p.remarks || "–"}`, 0, true);
-
-    line("Historie:");
-    for (const entry of p.history || []) {
-      line(`• ${entry}`, 5, true);
-    }
-
-    line("", 0);
-
-    // Rahmen
-    const sessionH = y - sessionStartY;
-    doc.setDrawColor(150);
-    doc.rect(margin, sessionStartY - padY, pageW, sessionH + padY);
-
-    // **Seitenumbruch nach jedem Patienten (außer nach letztem)**
-    if (idx < patients.length - 1) {
+  writeTitle();
+  readList("patients").forEach((patient, index) => {
+    if (index > 0) {
       doc.addPage();
       y = margin;
-      doc.setFontSize(16);
-      doc.text("Patientenübersicht", margin, y);
-      y += lineH * 2;
-      doc.setFontSize(12);
+      writeTitle();
     }
-  }
+    frameStart = y;
 
-  const now = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  const ts = `${pad(now.getDate())}_${pad(
-    now.getMonth() + 1
-  )}_${now.getFullYear()}_${pad(now.getHours())}_${pad(now.getMinutes())}`;
-  const filename = `patienten_uebersicht_${ts}.pdf`;
+    doc.setFont(undefined, "bold");
+    line(`Patient Nr.:    ${patient.id}`);
+    doc.setFont(undefined, "normal");
+    line(`Status:         ${patient.status}`);
+    line(`Standort:       ${patient.location || "–"}`);
+    line(`Alter:          ${patient.age || "–"}`);
+    line(`Geschlecht:     ${patient.gender || "–"}`);
+    line(`Diagnose:       ${patient.diagnosis || "–"}`);
+    line(`Trupp:          ${names(patient.team)}`);
+    line(`RTM:            ${names(patient.rtm)}`);
+    line(`Bemerkungen:    ${patient.remarks || "–"}`);
+    line("Historie:");
+    getEntityHistoryHHMM(patient).forEach((entry) => line(`• ${entry}`, 5));
+    y += lineHeight;
+    drawFrame();
+  });
 
-  doc.save(filename);
+  doc.save(createPdfFilename("patienten_uebersicht"));
 }

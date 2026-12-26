@@ -56,9 +56,9 @@ describe('Einsatz-Dashboard (dashboard.html)', () => {
   it('aktualisiert die Übersichten korrekt', async () => {
     await page.evaluate(() => {
       localStorage.setItem('trupps', JSON.stringify([
-        { name:'T1', status: 11, patientInput: null }, // Streife
-        { name:'T2', status:  2, patientInput: null }, // Einsatzbereit in UHS
-        { name:'T3', status:  6, patientInput: null }  // Nicht Einsatzbereit
+        { name:'T1', status: 11 }, // Streife
+        { name:'T2', status:  2 }, // Einsatzbereit in UHS
+        { name:'T3', status:  6 }  // Nicht Einsatzbereit
       ]));
       localStorage.setItem('rtms', JSON.stringify([
         { name:'RTM1', status: 1 },
@@ -130,8 +130,8 @@ describe('Einsatz-Dashboard (dashboard.html)', () => {
   it('zeigt Trupp-Status mit Farben an', async () => {
     await page.evaluate(() => {
       localStorage.setItem('trupps', JSON.stringify([
-        { name:'T1', status: 3, patientInput: 'P001' }, // Patient-Status
-        { name:'T2', status: 1, patientInput: null }     // Pause-Status
+        { name:'T1', status: 3, patientAssignments: [{ patientId: 1 }] }, // Patient-Status
+        { name:'T2', status: 1 }     // Pause-Status
       ]));
       window.dispatchEvent(new StorageEvent('storage', {
         key: 'trupps',
